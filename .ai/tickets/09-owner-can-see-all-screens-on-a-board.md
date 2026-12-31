@@ -26,11 +26,11 @@ A view that shows the mockups of all screens in a design side by side, like the 
 
 ## Acceptance Criteria
 
-- [ ] All screens can be seen at once, and zooming in shows them sharply.
-- [ ] Clicking a screen, or Enter on it, opens it; going back keeps the board's zoom and position.
-- [ ] Images of different sizes keep their proportions and don't overlap.
-- [ ] A design with 50 screens stays smooth.
-- [ ] It works with the keyboard and in light, dark and high-contrast themes.
+- [x] All screens can be seen at once, and zooming in shows them sharply.
+- [x] Clicking a screen, or Enter on it, opens it; going back keeps the board's zoom and position.
+- [x] Images of different sizes keep their proportions and don't overlap.
+- [x] A design with 50 screens stays smooth.
+- [x] It works with the keyboard and in light, dark and high-contrast themes.
 
 ## Test Seam
 

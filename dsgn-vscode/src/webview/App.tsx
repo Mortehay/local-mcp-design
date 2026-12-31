@@ -1,6 +1,7 @@
 import type { Annotation } from "@dsgn/core/schema";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { Edit, ScreenView, ToWebview, View } from "../messages";
+import { BoardPane } from "./BoardPane";
 import { Details } from "./Details";
 import { type Draft, draftOf, editOf } from "./drafts";
 import type { Size } from "./geometry";
@@ -28,6 +29,12 @@ export function App() {
     return () => window.removeEventListener("message", listen);
   }, []);
   useEffect(() => remember(memory), [memory]);
+  const mustFocusImage = useRef(false);
+  useEffect(() => {
+    if (!mustFocusImage.current) return;
+    mustFocusImage.current = false;
+    document.querySelector<HTMLElement>(".scroll")?.focus();
+  });
 
   if (!view) return null;
   if (view.kind === "empty") {
@@ -51,7 +58,7 @@ export function App() {
       <main className="message">
         <h1>{view.name}</h1>
         <p>This design has no screens yet. Add the first one here, or ask Claude.</p>
-        <NewScreen taken={[]} onDone={(id) => change({ screen: id })} />
+        <NewScreen taken={[]} onDone={(id) => change({ screen: id, isBoardOpen: false })} />
       </main>
     );
   }
@@ -69,10 +76,16 @@ export function App() {
   const makeEdit = async (edit: Edit) => (await sendEdit(edit)).problem;
   const startEditing = (note: Annotation) => setDraft(screen.id, draftOf(note, screen.mockupId));
   const choose = (id: string) => {
-    change({ screen: id, zoom: "fit" });
+    change({ screen: id, zoom: "fit", isBoardOpen: false });
     selectNote(undefined);
     showEarlier(undefined);
   };
+  /** The pressed button is gone afterwards, so the keyboard goes to the image. */
+  const openFromBoard = (id: string) => {
+    mustFocusImage.current = true;
+    choose(id);
+  };
+  const changeBoard = (part: Partial<typeof memory.board>) => setMemory((m) => ({ ...m, board: { ...m.board, ...part } }));
   const shown = shownMockup(screen, earlier);
   /** Notes of an earlier image bring that image along. */
   const pickNote = (id: string | undefined) => {
@@ -82,39 +95,54 @@ export function App() {
   };
   const widths = { "--list-width": `${memory.listWidth}px`, "--details-width": `${memory.detailsWidth}px` } as CSSProperties;
   return (
-    <div className="panes" style={widths}>
-      <ScreenList name={view.name} screens={view.screens} chosen={screen.id} onChoose={choose} />
+    <div className={`panes ${memory.isBoardOpen ? "with-board" : ""}`} style={widths}>
+      <ScreenList name={view.name} screens={view.screens} chosen={memory.isBoardOpen ? undefined : screen.id} onChoose={choose} onBoard={() => change({ isBoardOpen: true })} />
       <Splitter label="Width of the screen list" value={memory.listWidth} min={140} max={400} grows="right" onChange={(listWidth) => change({ listWidth })} />
-      <MockupPane
-        key={`${screen.id} ${shown.id ?? ""}`}
-        screen={screen}
-        shown={shown}
-        onShow={(id) => {
-          showEarlier(id);
-          selectNote(undefined);
-        }}
-        viewport={view.viewport}
-        zoom={memory.zoom}
-        onZoom={(zoom) => change({ zoom })}
-        selectedNote={selectedNote}
-        onSelectNote={selectNote}
-        draft={draft}
-        onDraft={(next) => setDraft(screen.id, next)}
-        onSave={saveDraft}
-      />
-      <Splitter label="Width of the details" value={memory.detailsWidth} min={220} max={600} grows="left" onChange={(detailsWidth) => change({ detailsWidth })} />
-      <Details
-        key={screen.id}
-        screen={screen}
-        shown={shown}
-        approval={view.approval}
-        selectedNote={selectedNote}
-        onSelectNote={pickNote}
-        isWriting={draft !== undefined}
-        onEditNote={startEditing}
-        onEdit={makeEdit}
-        onLateProblem={setLateProblem}
-      />
+      {memory.isBoardOpen ? (
+        <BoardPane
+          screens={view.screens}
+          viewport={view.viewport}
+          chosen={screen.id}
+          zoom={memory.board.zoom}
+          onZoom={(zoom) => changeBoard({ zoom })}
+          start={memory.board.scroll}
+          onMove={(scroll) => changeBoard({ scroll })}
+          onOpen={openFromBoard}
+        />
+      ) : (
+        <>
+          <MockupPane
+            key={`${screen.id} ${shown.id ?? ""}`}
+            screen={screen}
+            shown={shown}
+            onShow={(id) => {
+              showEarlier(id);
+              selectNote(undefined);
+            }}
+            viewport={view.viewport}
+            zoom={memory.zoom}
+            onZoom={(zoom) => change({ zoom })}
+            selectedNote={selectedNote}
+            onSelectNote={selectNote}
+            draft={draft}
+            onDraft={(next) => setDraft(screen.id, next)}
+            onSave={saveDraft}
+          />
+          <Splitter label="Width of the details" value={memory.detailsWidth} min={220} max={600} grows="left" onChange={(detailsWidth) => change({ detailsWidth })} />
+          <Details
+            key={screen.id}
+            screen={screen}
+            shown={shown}
+            approval={view.approval}
+            selectedNote={selectedNote}
+            onSelectNote={pickNote}
+            isWriting={draft !== undefined}
+            onEditNote={startEditing}
+            onEdit={makeEdit}
+            onLateProblem={setLateProblem}
+          />
+        </>
+      )}
       {lateProblem && <div className="late"><Problem text={lateProblem} /><button className="secondary" onClick={() => setLateProblem(undefined)}>Close</button></div>}
     </div>
   );

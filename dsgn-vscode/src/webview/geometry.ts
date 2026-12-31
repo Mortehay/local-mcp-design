@@ -5,11 +5,11 @@ export interface Box { x: number; y: number; w: number; h: number }
 export type Zoom = "fit" | number;
 
 export const MARGIN = 24;
-const STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4, 8];
-const MIN = STEPS[0]!;
+const STEPS = [0.02, 0.05, 0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4, 8];
+const MIN = 0.1;
 const MAX = STEPS.at(-1)!;
 
-export const clampScale = (scale: number) => Math.min(MAX, Math.max(MIN, scale));
+export const clampScale = (scale: number, min = MIN) => Math.min(MAX, Math.max(min, scale));
 
 /** The scale for an image in a pane. Small images are never enlarged to fit. */
 export function scaleOf(zoom: Zoom, image: Size, pane: Size): number {
@@ -17,9 +17,9 @@ export function scaleOf(zoom: Zoom, image: Size, pane: Size): number {
   return clampScale(Math.min(1, (pane.width - 2 * MARGIN) / image.width, (pane.height - 2 * MARGIN) / image.height));
 }
 
-export function nextStep(scale: number, direction: 1 | -1): number {
+export function nextStep(scale: number, direction: 1 | -1, min = MIN): number {
   const beyond = (step: number) => (direction === 1 ? step > scale + 0.001 : step < scale - 0.001);
-  return (direction === 1 ? STEPS.find(beyond) : STEPS.findLast(beyond)) ?? clampScale(scale);
+  return clampScale((direction === 1 ? STEPS.find(beyond) : STEPS.findLast(beyond)) ?? scale, min);
 }
 
 /** Where a note's box goes on the scaled image, in CSS pixels. */

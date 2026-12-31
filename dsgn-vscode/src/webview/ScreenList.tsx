@@ -1,16 +1,19 @@
 import { useState } from "react";
 import type { ScreenView } from "../messages";
 import { NewScreen } from "./NewForms";
+import { OpenNotes } from "./OpenNotes";
 import { Status } from "./Status";
 
 interface Props {
   name: string;
   screens: ScreenView[];
-  chosen: string;
+  /** Undefined while the board is open. */
+  chosen: string | undefined;
   onChoose: (id: string) => void;
+  onBoard: () => void;
 }
 
-export function ScreenList({ name, screens, chosen, onChoose }: Props) {
+export function ScreenList({ name, screens, chosen, onChoose, onBoard }: Props) {
   const [isAdding, setAdding] = useState(false);
   const added = (id: string) => {
     setAdding(false);
@@ -19,13 +22,14 @@ export function ScreenList({ name, screens, chosen, onChoose }: Props) {
   return (
     <nav className="list-pane" aria-label="Screens">
       <h1 className="pane-title" title={name}>{name}</h1>
+      <button className="row screen-row" aria-current={chosen === undefined || undefined} onClick={onBoard}><i className="codicon codicon-layout" aria-hidden />All screens</button>
       <ul>
         {screens.map(({ id, title, status, openNotes }) => (
           <li key={id}>
             <button className="row screen-row" aria-current={id === chosen || undefined} onClick={() => onChoose(id)} title={title}>
               <span className="cut">{title}</span>
               <Status status={status} />
-              {openNotes > 0 && <span className="count" aria-label={`${openNotes} open ${openNotes === 1 ? "note" : "notes"}`} title="Open notes">{openNotes}</span>}
+              <OpenNotes count={openNotes} />
             </button>
           </li>
         ))}

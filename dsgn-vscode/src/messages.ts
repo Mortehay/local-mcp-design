@@ -2,7 +2,7 @@ import type { ScreenPatch } from "@dsgn/core/changes";
 import type { Annotation, Box, Design, NoteKind, Screen, Status, Viewport } from "@dsgn/core/schema";
 
 /** An image the webview can load, or why there is none. */
-export type Image = { path: string; src: string } | { path: string; problem: string };
+export type Image = { path: string; src: string; size?: { width: number; height: number } } | { path: string; problem: string };
 
 export interface ScreenView extends Screen {
   openNotes: number;

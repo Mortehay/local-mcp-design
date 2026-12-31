@@ -6,6 +6,8 @@ import { type Box, boxBetween, clampScale, middleBox, nextStep, placeBox, scaleO
 import { KIND } from "./kinds";
 import { NoteForm } from "./NoteForm";
 import { splitNotes } from "./notes";
+import { dragToScroll, MIN_DRAG, usePaneSize, useWheelZoom } from "./pane";
+import { ZoomButtons, zoomByKey } from "./ZoomButtons";
 
 /** The image that is shown: the screen's current one or an earlier one. */
 export interface Shown {
@@ -28,9 +30,6 @@ interface Props {
   onSave: (size: Size) => Promise<string | undefined>;
 }
 
-/** A shorter drag than this, in CSS pixels, is taken for a click. */
-const MIN_DRAG = 4;
-
 interface Loaded extends Size { src: string }
 
 /** The last image that loaded, so the old one stays in view while a changed file loads. */
@@ -48,20 +47,6 @@ function useImage(src: string | undefined) {
     };
   }, [src]);
   return { loaded: src ? loaded : undefined, hasFailed: src !== undefined && failed === src };
-}
-
-function usePaneSize() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<Size>();
-  useLayoutEffect(() => {
-    const pane = ref.current!;
-    const measure = () => setSize({ width: pane.offsetWidth, height: pane.offsetHeight });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(pane);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, size };
 }
 
 export function MockupPane({ screen, shown, onShow, viewport, zoom, onZoom, selectedNote, onSelectNote, draft, onDraft, onSave }: Props) {
@@ -91,18 +76,8 @@ export function MockupPane({ screen, shown, onShow, viewport, zoom, onZoom, sele
     anchor.current = null;
   }, [scale]);
 
-  const wheel = useRef<(e: WheelEvent) => void>(null);
-  wheel.current = (e) => {
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    zoomTo(scale * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), e);
-  };
-  useEffect(() => {
-    const target = pane.current!;
-    const listen = (e: WheelEvent) => wheel.current!(e);
-    target.addEventListener("wheel", listen, { passive: false });
-    return () => target.removeEventListener("wheel", listen);
-  }, []);
+  useWheelZoom(pane, (factor, at) => zoomTo(scale * factor, at));
+  const zooming = { onStep: (direction: 1 | -1) => zoomTo(nextStep(scale, direction)), onFull: () => zoomTo(1), onFit: () => onZoom("fit") };
 
   useEffect(() => {
     if (selectedNote) stage.current?.querySelector(`[data-note="${selectedNote}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -151,24 +126,12 @@ export function MockupPane({ screen, shown, onShow, viewport, zoom, onZoom, sele
     if (isDrawing && size) return draw(e);
     if ((e.target as Element).closest("button")) return;
     onSelectNote(undefined);
-    const area = e.currentTarget;
-    let { clientX: x, clientY: y } = e;
-    area.setPointerCapture(e.pointerId);
-    area.onpointermove = (move) => {
-      area.scrollBy({ left: x - move.clientX, top: y - move.clientY, behavior: "instant" });
-      ({ clientX: x, clientY: y } = move);
-    };
-    area.onlostpointercapture = () => {
-      area.onpointermove = null;
-    };
+    dragToScroll(e);
   };
   const press = (e: KeyboardEvent) => {
     if (!size || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "+" || e.key === "=") zoomTo(nextStep(scale, 1));
-    else if (e.key === "-") zoomTo(nextStep(scale, -1));
-    else if (e.key === "0") onZoom("fit");
-    else if (e.key === "1") zoomTo(1);
-    else if (e.key === "n" && !draft && !isEarlier) setDrawing(true);
+    if (zoomByKey(e.key, zooming)) return e.preventDefault();
+    if (e.key === "n" && !draft && !isEarlier) setDrawing(true);
     else if (e.key === "Escape" && isDrawing) setDrawing(false);
     else if (e.key === "Escape") onSelectNote(undefined);
     else return;
@@ -189,14 +152,7 @@ export function MockupPane({ screen, shown, onShow, viewport, zoom, onZoom, sele
         )}
         {size && !isEarlier && <button className="icon worded" aria-pressed={isDrawing} disabled={draft !== undefined} onClick={() => setDrawing(!isDrawing)} title="Add note (n)"><i className="codicon codicon-add" aria-hidden />Add note</button>}
         {size && <span className="muted">{size.width} × {size.height}</span>}
-        {size && (
-          <>
-            <button className="icon" onClick={() => zoomTo(nextStep(scale, -1))} aria-label="Zoom out" title="Zoom out (-)"><i className="codicon codicon-zoom-out" /></button>
-            <button className="icon zoom" onClick={() => zoomTo(1)} aria-label={`Zoom is ${Math.round(scale * 100)}%. Show at 100%`} title="Show at 100% (1)">{Math.round(scale * 100)}%</button>
-            <button className="icon" onClick={() => zoomTo(nextStep(scale, 1))} aria-label="Zoom in" title="Zoom in (+)"><i className="codicon codicon-zoom-in" /></button>
-            <button className="icon" onClick={() => onZoom("fit")} aria-pressed={zoom === "fit"} aria-label="Fit the image in the window" title="Fit (0)"><i className="codicon codicon-screen-normal" /></button>
-          </>
-        )}
+        {size && <ZoomButtons scale={scale} isFit={zoom === "fit"} fitLabel="Fit the image in the window" {...zooming} />}
       </div>
       {isEarlier && <p className="notice"><i className="codicon codicon-history" aria-hidden />Earlier image, read-only.<button className="link" onClick={() => onShow(undefined)}>Show the current image</button></p>}
       {problem && <p className="notice" role="alert"><i className="codicon codicon-warning" aria-hidden />{problem} <span className="path">{image?.path}</span></p>}

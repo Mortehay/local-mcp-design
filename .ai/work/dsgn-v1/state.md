@@ -23,5 +23,5 @@ decided:
 - .pen files are linked, not drawn: ticket 08, after the trial; a board with all screens is ticket 09
 open:
 - Owner still has to approve dsgn once through a project's own .mcp.json; tested so far by passing the same config to Claude Code directly
-done: tickets 01 to 05 committed, and 06 too; nothing reviewed by anyone else; grilling; Forge examined and tried with 4 garage images: layout good, spelling unreliable at both sizes; spec in .ai/specs/dsgn-v1/spec.md; nine tickets in .ai/tickets/; project-context, domain, tech-stack and DESIGN filled in
+done: tickets 01 to 05 06 and 09 committed; nothing reviewed by anyone else; grilling; Forge examined and tried with 4 garage images: layout good, spelling unreliable at both sizes; spec in .ai/specs/dsgn-v1/spec.md; nine tickets in .ai/tickets/; project-context, domain, tech-stack and DESIGN filled in
 next: owner sets FORGE_URL and FORGE_TOKEN, installs the viewer and runs the garage trial in a chat in auto-orbit-service-game (.mcp.json, .env, .ai/design/garage.dsgn are in place, no new Forge concept); then check the results against ticket 07

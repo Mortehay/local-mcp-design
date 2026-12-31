@@ -1,11 +1,13 @@
 import type { Edit, EditResult, FromWebview, Request, ToWebview } from "../messages";
 import type { Draft } from "./drafts";
-import type { Zoom } from "./geometry";
+import type { Point, Zoom } from "./geometry";
 
 /** What the viewer remembers while its tab is hidden. */
 export interface Memory {
   screen?: string;
   zoom: Zoom;
+  isBoardOpen: boolean;
+  board: { zoom: Zoom; scroll: Point };
   listWidth: number;
   detailsWidth: number;
   /** By screen id. */
@@ -17,7 +19,7 @@ declare function acquireVsCodeApi(): { postMessage(message: FromWebview): void; 
 const vscode = acquireVsCodeApi();
 
 export const send = (message: FromWebview) => vscode.postMessage(message);
-export const recall = (): Memory => ({ zoom: "fit", listWidth: 220, detailsWidth: 320, drafts: {}, ...vscode.getState() });
+export const recall = (): Memory => ({ zoom: "fit", isBoardOpen: false, board: { zoom: "fit", scroll: { x: 0, y: 0 } }, listWidth: 220, detailsWidth: 320, drafts: {}, ...vscode.getState() });
 export const remember = (memory: Memory): void => {
   vscode.setState(memory);
 };

@@ -55,6 +55,7 @@ None yet.
 - Buttons: one primary button per pane at most. Delete is never primary and asks first.
 - Forms: label above field; saves when the field is left or Enter is pressed. Prompt and layout notes are multi-line.
 - Lists: one line per screen with title, status word and open note count.
+- Board: images on the plain background with title and status below; no cards. Labels keep their size at every zoom, and very small screens show the status as an icon only.
 - New note: a small form beside the box with text, kind, Save and Cancel. Escape cancels.
 - Messages: inside the pane they concern.
 

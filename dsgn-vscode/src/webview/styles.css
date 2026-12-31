@@ -17,6 +17,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .codicon[class*="codicon-"] { font-size: 16px; }
 
 .panes { height: 100%; display: grid; grid-template: "list bar1 mockup bar2 details" 100% / var(--list-width) 1px minmax(0, 1fr) 1px var(--details-width); }
+.panes.with-board { grid-template: "list bar1 mockup" 100% / var(--list-width) 1px minmax(0, 1fr); }
 .list-pane { grid-area: list; overflow: auto; background: var(--vscode-sideBar-background); color: var(--vscode-sideBar-foreground, inherit); }
 .mockup-pane { grid-area: mockup; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .details-pane { grid-area: details; overflow: auto; background: var(--vscode-sideBar-background); color: var(--vscode-sideBar-foreground, inherit); }
@@ -53,6 +54,25 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .scroll { flex: 1; min-height: 0; display: grid; padding: 24px; overflow: auto; cursor: grab; }
 .scroll:active { cursor: grabbing; }
 .scroll.drawing, .scroll.drawing:active { cursor: crosshair; }
+.toolbar .title { flex: 1 1 120px; }
+.board { flex: 1; min-height: 0; overflow: auto; cursor: grab; }
+.board:active { cursor: grabbing; }
+.board ul { position: relative; }
+.board li { position: absolute; }
+.tile { display: block; width: 100%; text-align: left; }
+.tile img, .no-image { display: block; width: 100%; object-fit: contain; outline: 1px solid var(--line); }
+.tile:hover img, .tile:hover .no-image { outline-color: var(--vscode-focusBorder); }
+.tile[aria-current] img, .tile[aria-current] .no-image { outline: 2px solid var(--vscode-focusBorder); }
+.tile:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 4px; }
+.no-image { display: grid; place-content: center; justify-items: center; padding: 4px; text-align: center; overflow: hidden; outline: 1px dashed var(--muted); }
+.no-image .codicon { color: var(--vscode-editorWarning-foreground); }
+.label, .label .cut { display: block; }
+.label { padding-top: 4px; line-height: 18px; overflow: hidden; }
+.state { display: flex; gap: 6px; font-size: 0.9em; color: var(--muted); }
+.tile { container-type: inline-size; }
+@container (max-width: 110px) {
+  .state .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 .stage { position: relative; margin: auto; }
 .stage img { display: block; width: 100%; height: 100%; user-select: none; }
 .stage.outline { display: grid; place-content: center; text-align: center; border: 1px dashed var(--muted); }
@@ -136,4 +156,5 @@ dd { white-space: pre-wrap; overflow-wrap: anywhere; }
   .panes { grid-template: "list bar1 mockup" minmax(0, 3fr) "details details details" minmax(0, 2fr) / min(var(--list-width), 35vw) 1px minmax(0, 1fr); }
   .details-pane { border-top: 1px solid var(--line); }
   .splitter:nth-of-type(2) { display: none; }
+  .panes.with-board { grid-template-columns: min(var(--list-width), 35vw) 1px minmax(0, 1fr); }
 }

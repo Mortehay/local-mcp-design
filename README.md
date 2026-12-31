@@ -101,7 +101,7 @@ Run `make` to list them all.
 
 This is an early version, 0.1.0, and the file format may still change. It has been tested on Linux only.
 
-Planned: linking screens to frames in Pencil's `.pen` files, and a board that shows all screens side by side. The specification and tickets are in [.ai/](.ai/).
+Planned: linking screens to frames in Pencil's `.pen` files. The specification and tickets are in [.ai/](.ai/).
 
 ## License
 

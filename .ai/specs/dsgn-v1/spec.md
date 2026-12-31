@@ -32,7 +32,6 @@ Everything builds, tests and packages in Docker. The host needs only Docker, Mak
 - Building or shipping a Gemini or OpenAI connection. If the owner adds such an MCP server to `.mcp.json`, Claude can use it.
 - Changes to the Forge Assets code.
 - Drawing `.pen` files. Linking a screen to a frame in one is planned after the trial, in ticket 08.
-- A board with all screens side by side: planned in ticket 09.
 
 ## User Stories
 
@@ -259,6 +258,7 @@ Steps for Claude:
 Three panes, using VS Code theme colours. Visual rules are in `.ai/DESIGN.md`.
 
 - **Left**: screens with status and open note count, and **New Screen**.
+- **All screens**, at the top of the list, shows the board: every screen with its image, title, status and open note count, in file order. All are drawn as wide as the viewport, so they can be compared. It only shows and opens screens; nothing is moved or drawn there.
 - **Centre**: the image with zoom and pan, and note boxes. **Add note**, then dragging, draws a box and asks for the note and its kind. Without it, dragging moves the image. Earlier images can be selected; they show their own notes and are read-only.
 - **Right**: title, status, mockup path, prompt, generator and code target; the note list with resolve, edit and delete; **Copy Claude Instruction**.
 

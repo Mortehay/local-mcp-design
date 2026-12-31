@@ -8,5 +8,5 @@ const LOOK = {
 
 export function Status({ status }: { status: ScreenStatus }) {
   const { icon, word } = LOOK[status];
-  return <span className={`status ${status}`}><i className={`codicon codicon-${icon}`} aria-hidden />{word}</span>;
+  return <span className={`status ${status}`}><i className={`codicon codicon-${icon}`} aria-hidden /><span className="word">{word}</span></span>;
 }

@@ -41,6 +41,7 @@ To look around first, open [the example](../dsgn-mcp/example/example.dsgn).
 | Approve | Press **Approve**. `DSGN_APPROVAL` in the project's `.env` decides whether you may; if not, the reason is shown |
 | See an earlier image | Choose it in the list above the image, or click one of its notes |
 | Give Claude the task | Press **Copy Claude Instruction** and paste it into Claude Code |
+| Compare all screens | Choose **All screens** at the top of the list. Zoom and move as with one image; click a screen, or press `Enter` on it, to open it |
 | Find a note | Click its box on the image, or the note on the right |
 | Add a note | Press **Add note** or `n`, drag a box, write the note and choose what should change: the code or the next image. `Ctrl+Enter` saves, `Escape` cancels |
 | Change a note | Select it, then use **Resolve**, **Edit** or **Delete…** on the right |
