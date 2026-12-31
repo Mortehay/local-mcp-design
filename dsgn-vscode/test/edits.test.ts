@@ -1,7 +1,9 @@
-import { parseDesign } from "@dsgn/core/design";
+import { DesignError, parseDesign } from "@dsgn/core/design";
+import { parseSettings } from "@dsgn/core/settings";
 import { describe, expect, it } from "vitest";
 import type { Edit } from "../src/messages";
-import { type OpenFile, saveEdit } from "../src/save";
+import { instructionFor } from "../src/instruction";
+import { type OpenFile, saveEdit as saveIn } from "../src/save";
 import { type Draft, draftOf, editOf, needsNewBox } from "../src/webview/drafts";
 import { boxBetween, boxProblem, middleBox } from "../src/webview/geometry";
 
@@ -11,6 +13,15 @@ const existing = { id: "ann-1", mockupId: "mock-1", box, note: "Old", kind: "cod
 const design = (over = {}, annotations: object[] = [existing]) =>
   JSON.stringify({ version: "0.1.0", name: "App", viewport: size, screens: [{ id: "garage", title: "Garage", mockupId: "mock-1", mockupPath: "a.png", annotations, ...over }] });
 const add: Edit = { type: "addNote", screenId: "garage", note: "New", kind: "mockup", drawn: { box, size, mockupId: "mock-1" } };
+
+/** A project where only b.png can be used as a new image. */
+const projectWith = (env = "") => ({
+  settings: async () => parseSettings(env),
+  checkMockup: async (path: string) => {
+    if (path !== "b.png") throw new DesignError("no image");
+  },
+});
+const saveEdit = (file: OpenFile, edit: Edit, env?: string) => saveIn(file, edit, projectWith(env));
 
 /** A file that is open in an editor, which loads outside changes after a delay, as VS Code does. */
 function fakeFile(text: string, over: Partial<OpenFile> = {}) {
@@ -113,4 +124,69 @@ describe("a drawn box", () => {
     expect(boxProblem({ ...box, w: 0 }, size)).toMatch(/width/);
     expect(boxProblem({ ...box, x: 1270 }, size)).toMatch(/outside/);
   });
+});
+
+describe("managing screens", () => {
+  const screenId = "garage";
+  const screenOf = (text: string) => parseDesign(text).screens[0]!;
+
+  it("creates a design only in an empty file", async () => {
+    const create: Edit = { type: "createDesign", name: "Shop", viewport: size };
+    const empty = fakeFile("\n");
+    await saveEdit(empty.file, create);
+    expect(parseDesign(empty.state.disk)).toEqual({ version: "0.1.0", name: "Shop", viewport: size, screens: [] });
+    const used = fakeFile(design());
+    expect((await saveEdit(used.file, create)).problem).toMatch(/isn't empty/);
+    expect(used.state.disk).toBe(design());
+  });
+
+  it("adds a draft screen and refuses an id that is taken", async () => {
+    const { file, state } = fakeFile(design());
+    await saveEdit(file, { type: "addScreen", id: "shop", title: "Shop" });
+    expect(parseDesign(state.disk).screens[1]).toMatchObject({ id: "shop", title: "Shop", status: "draft" });
+    expect((await saveEdit(file, { type: "addScreen", id: "shop", title: "Again" })).problem).toMatch(/already a screen/);
+  });
+
+  it("replaces a mockup by the server's rules, and only with a usable image", async () => {
+    const { file, state } = fakeFile(design({ status: "approved", approvedBy: "human", prompt: "First" }));
+    expect((await saveEdit(file, { type: "updateScreen", screenId, patch: { mockupPath: "gone.png" } })).problem).toBe("no image");
+    await saveEdit(file, { type: "updateScreen", screenId, patch: { mockupPath: "b.png" } });
+    expect(screenOf(state.disk)).toMatchObject({ status: "draft", mockupId: "mock-2", mockupPath: "b.png", previousMockups: [{ id: "mock-1", mockupPath: "a.png", prompt: "First" }] });
+    expect(screenOf(state.disk)).not.toHaveProperty("approvedBy");
+  });
+
+  it.each([["", true], ["DSGN_APPROVAL=human", true], ["DSGN_APPROVAL=claude", false], ["DSGN_APPROVAL=nobody", false]])("approves as the owner with %j: %s", async (env, allowed) => {
+    const { file, state } = fakeFile(design());
+    const { problem } = await saveEdit(file, { type: "setStatus", screenId, status: "approved", seenMockup: screenOf(design()).mockupId }, env);
+    expect(problem === undefined).toBe(allowed);
+    expect(screenOf(state.disk)).toMatchObject(allowed ? { status: "approved", approvedBy: "human" } : { status: "draft" });
+  });
+});
+
+it("doesn't approve an image the owner hasn't seen", async () => {
+  const text = design({ mockupId: "mock-2", previousMockups: [{ id: "mock-1", mockupPath: "a.png" }], mockupPath: "b.png" });
+  const { file, state } = fakeFile(text);
+  expect((await saveEdit(file, { type: "setStatus", screenId: "garage", status: "approved", seenMockup: "mock-1" })).problem).toMatch(/has just changed/);
+  expect(state.disk).toBe(text);
+});
+
+it("writes an instruction with everything Claude needs to start", () => {
+  const open = { ...existing, id: "ann-2", kind: "mockup" as const, note: "Coin icon\non one line" };
+  const [screen] = parseDesign(design({ mockupId: "mock-2", previousMockups: [{ id: "mock-1", mockupPath: "a.png" }], mockupPath: "./b.png", codeTarget: { component: "Garage.tsx" } }, [
+    { ...existing, mockupId: "mock-2", note: "Glow" }, open, { ...existing, id: "ann-3", note: "Done", resolved: true },
+  ])).screens;
+  expect(instructionFor("design/app.dsgn", screen!)).toBe(`Work on the screen "Garage" (id garage) in design/app.dsgn with the dsgn tools.
+First call get_workflow and follow it, then call get_screen for the latest state.
+
+Status: draft. It must be approved before you write its code.
+Mockup: design/b.png
+Component: Garage.tsx
+
+Open code notes, to change in the code:
+- ann-1 (x 10, y 20, 30 x 40): Glow
+
+Open mockup notes, to change in the next image:
+- ann-2 (x 10, y 20, 30 x 40, drawn on the earlier image mock-1): Coin icon
+  on one line
+`);
 });

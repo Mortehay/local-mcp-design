@@ -12,7 +12,8 @@
     "noEmit": true,
     "paths": {
       "@dsgn/core/*": ["../dsgn-mcp/src/core/*"],
-      "zod": ["./node_modules/zod"]
+      "zod": ["./node_modules/zod"],
+      "image-size/fromFile": ["./node_modules/image-size/dist/esm/fromFile.d.ts"]
     }
   },
   "include": ["src", "test"]

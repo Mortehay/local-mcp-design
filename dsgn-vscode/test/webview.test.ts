@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nextStep, placeBox, scaleOf } from "../src/webview/geometry";
-import { chooseScreen, splitNotes } from "../src/webview/notes";
+import { chooseScreen, idFrom, splitNotes } from "../src/webview/notes";
 
 const hd = { width: 1280, height: 720 };
 
@@ -30,14 +30,20 @@ describe("zoom", () => {
 describe("what is shown", () => {
   const note = (id: string, mockupId?: string) => ({ id, mockupId, box: { x: 0, y: 0, w: 1, h: 1 }, note: id, kind: "code" as const, author: "human" as const, resolved: false });
 
-  it("draws only notes of the current image, and keeps each note's number", () => {
-    const { current, earlier } = splitNotes({ mockupId: "mock-2", annotations: [note("a", "mock-1"), note("b", "mock-2"), note("c")] });
-    expect(current.map((n) => [n.id, n.number])).toEqual([["b", 2]]);
-    expect(earlier.map((n) => [n.id, n.number])).toEqual([["a", 1], ["c", 3]]);
+  it("draws only notes of the image that is shown, and keeps each note's number", () => {
+    const { here, elsewhere } = splitNotes([note("a", "mock-1"), note("b", "mock-2"), note("c")], "mock-2");
+    expect(here.map((n) => [n.id, n.number])).toEqual([["b", 2]]);
+    expect(elsewhere.map((n) => [n.id, n.number])).toEqual([["a", 1], ["c", 3]]);
   });
 
   it("draws notes on the viewport when there is no image", () => {
-    expect(splitNotes({ mockupId: undefined, annotations: [note("a")] }).current).toHaveLength(1);
+    expect(splitNotes([note("a")], undefined).here).toHaveLength(1);
+  });
+
+  it("makes an id from any title", () => {
+    expect(idFrom("Main Garage!", [])).toBe("main-garage");
+    expect(idFrom("  Café & Bar ", ["cafe-bar", "cafe-bar-2"])).toBe("cafe-bar-3");
+    expect(idFrom("Гараж", ["screen"])).toBe("screen-2");
   });
 
   it("keeps the chosen screen, and takes the first when it is gone", () => {

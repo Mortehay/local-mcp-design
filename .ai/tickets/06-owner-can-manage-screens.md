@@ -26,14 +26,14 @@ The owner creates and edits screens, approves them, looks at earlier images and 
 
 ## Acceptance Criteria
 
-- [ ] A new mockup path follows the same replacement rules as the server.
-- [ ] With `human` or `both`, approving records `human`. With `claude`, the button is disabled and visible text says why.
-- [ ] Invalid settings disable approval and show the problem.
-- [ ] The viewer shows who approved a screen, and warns about open mockup notes when approving.
-- [ ] `implemented` can't be chosen for a draft.
-- [ ] Earlier images show a clear read-only line and their own notes.
-- [ ] The copied text has the file path, screen id, status, code target and open notes grouped by kind with ids and boxes, and tells Claude to call `get_workflow` first.
-- [ ] A field being edited keeps its text when Claude changes the file.
+- [x] A new mockup path follows the same replacement rules as the server.
+- [x] With `human` or `both`, approving records `human`. With `claude`, the button is disabled and visible text says why.
+- [x] Invalid settings disable approval and show the problem.
+- [x] The viewer shows who approved a screen, and warns about open mockup notes when approving.
+- [x] `implemented` can't be chosen for a draft.
+- [x] Earlier images show a clear read-only line and their own notes.
+- [x] The copied text has the file path, screen id, status, code target and open notes grouped by kind with ids and boxes, and tells Claude to call `get_workflow` first.
+- [x] A field being edited keeps its text when Claude changes the file.
 
 ## Test Seam
 

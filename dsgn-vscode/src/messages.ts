@@ -1,4 +1,5 @@
-import type { Annotation, Box, Design, NoteKind, Screen } from "@dsgn/core/schema";
+import type { ScreenPatch } from "@dsgn/core/changes";
+import type { Annotation, Box, Design, NoteKind, Screen, Status, Viewport } from "@dsgn/core/schema";
 
 /** An image the webview can load, or why there is none. */
 export type Image = { path: string; src: string } | { path: string; problem: string };
@@ -6,12 +7,17 @@ export type Image = { path: string; src: string } | { path: string; problem: str
 export interface ScreenView extends Screen {
   openNotes: number;
   image: Image | null;
+  /** By mockup id. */
+  earlierImages: Record<string, Image>;
 }
+
+/** Whether the owner may approve screens, and why not. */
+export type Approval = { allowed: true } | { allowed: false; reason: string };
 
 export type View =
   | { kind: "empty" }
   | { kind: "invalid"; problem: string }
-  | ({ kind: "design"; screens: ScreenView[] } & Pick<Design, "name" | "viewport">);
+  | ({ kind: "design"; screens: ScreenView[]; approval: Approval } & Pick<Design, "name" | "viewport">);
 
 /** Where a box was drawn. The edit is refused if the screen has another image by now. */
 export interface DrawnBox {
@@ -20,15 +26,26 @@ export interface DrawnBox {
   mockupId?: string;
 }
 
-export type Edit = { screenId: string } & (
+export type ScreenEdit = { screenId: string } & (
+  | { type: "updateScreen"; patch: ScreenPatch }
+  /** seenMockup is the image the owner was looking at. */
+  | { type: "setStatus"; status: Status; seenMockup: string | undefined }
   | { type: "addNote"; note: string; kind: NoteKind; drawn: DrawnBox }
   | { type: "changeNote"; noteId: string; patch: Partial<Pick<Annotation, "note" | "kind">>; drawn?: DrawnBox }
   | { type: "resolveNote"; noteId: string; resolved: boolean }
   | { type: "deleteNote"; noteId: string }
 );
 
+export type Edit =
+  | { type: "createDesign"; name: string; viewport: Viewport }
+  | { type: "addScreen"; id: string; title: string }
+  | ScreenEdit;
+
 /** problem is a message for the owner; nothing was changed then. */
 export type EditResult = { noteId?: string; problem?: string };
 
 export type ToWebview = { type: "view"; view: View } | { type: "edited"; request: number; result: EditResult };
-export type FromWebview = { type: "ready" } | { type: "openAsText" } | { type: "edit"; request: number; edit: Edit };
+export type FromWebview = { type: "ready" } | { type: "openAsText" } | ({ request: number } & Request);
+
+/** Everything the webview gets an EditResult for. */
+export type Request = { type: "edit"; edit: Edit } | { type: "chooseMockup"; screenId: string } | { type: "copyInstruction"; screenId: string };

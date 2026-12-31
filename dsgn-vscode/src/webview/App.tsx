@@ -1,12 +1,14 @@
 import type { Annotation } from "@dsgn/core/schema";
 import { type CSSProperties, useEffect, useState } from "react";
-import type { Edit, ToWebview, View } from "../messages";
+import type { Edit, ScreenView, ToWebview, View } from "../messages";
 import { Details } from "./Details";
 import { type Draft, draftOf, editOf } from "./drafts";
 import type { Size } from "./geometry";
 import { recall, remember, send, sendEdit } from "./host";
-import { MockupPane } from "./MockupPane";
+import { MockupPane, type Shown } from "./MockupPane";
+import { NewDesign, NewScreen } from "./NewForms";
 import { chooseScreen } from "./notes";
+import { Problem } from "./Problem";
 import { ScreenList } from "./ScreenList";
 import { Splitter } from "./Splitter";
 
@@ -14,6 +16,8 @@ export function App() {
   const [view, setView] = useState<View>();
   const [memory, setMemory] = useState(recall);
   const [selectedNote, selectNote] = useState<string>();
+  const [earlier, showEarlier] = useState<string>();
+  const [lateProblem, setLateProblem] = useState<string>();
 
   useEffect(() => {
     const listen = ({ data }: MessageEvent<ToWebview>) => {
@@ -26,8 +30,15 @@ export function App() {
   useEffect(() => remember(memory), [memory]);
 
   if (!view) return null;
-  if (view.kind === "empty") return <Message title="This design is empty" text="Ask Claude to create a design in this file, or write it as text." />;
-  if (view.kind === "invalid") return <Message title="This design can't be shown" text={view.problem} isProblem />;
+  if (view.kind === "empty") {
+    return (
+      <main className="message">
+        <h1>New design</h1>
+        <NewDesign />
+      </main>
+    );
+  }
+  if (view.kind === "invalid") return <Unreadable problem={view.problem} />;
 
   const screen = chooseScreen(view.screens, memory.screen);
   const orphan = Object.entries(memory.drafts).find(([id]) => !view.screens.some((s) => s.id === id));
@@ -35,7 +46,15 @@ export function App() {
   const setDraft = (id: string, draft: Draft | undefined) =>
     setMemory(({ drafts: { [id]: _, ...others }, ...m }) => ({ ...m, drafts: draft ? { ...others, [id]: draft } : others }));
   if (orphan) return <LostDraft screen={orphan[0]} note={orphan[1].note} onDiscard={() => setDraft(orphan[0], undefined)} />;
-  if (!screen) return <Message title={view.name} text="This design has no screens yet. Ask Claude to add one." />;
+  if (!screen) {
+    return (
+      <main className="message">
+        <h1>{view.name}</h1>
+        <p>This design has no screens yet. Add the first one here, or ask Claude.</p>
+        <NewScreen taken={[]} onDone={(id) => change({ screen: id })} />
+      </main>
+    );
+  }
 
   const draft = memory.drafts[screen.id];
   const saveDraft = async (size: Size) => {
@@ -47,11 +66,19 @@ export function App() {
     }
     return problem;
   };
-  const changeNote = async (edit: Edit) => (await sendEdit(edit)).problem;
+  const makeEdit = async (edit: Edit) => (await sendEdit(edit)).problem;
   const startEditing = (note: Annotation) => setDraft(screen.id, draftOf(note, screen.mockupId));
   const choose = (id: string) => {
     change({ screen: id, zoom: "fit" });
     selectNote(undefined);
+    showEarlier(undefined);
+  };
+  const shown = shownMockup(screen, earlier);
+  /** Notes of an earlier image bring that image along. */
+  const pickNote = (id: string | undefined) => {
+    selectNote(id);
+    const note = screen.annotations.find((a) => a.id === id);
+    if (note?.mockupId) showEarlier(note.mockupId === screen.mockupId ? undefined : note.mockupId);
   };
   const widths = { "--list-width": `${memory.listWidth}px`, "--details-width": `${memory.detailsWidth}px` } as CSSProperties;
   return (
@@ -59,8 +86,13 @@ export function App() {
       <ScreenList name={view.name} screens={view.screens} chosen={screen.id} onChoose={choose} />
       <Splitter label="Width of the screen list" value={memory.listWidth} min={140} max={400} grows="right" onChange={(listWidth) => change({ listWidth })} />
       <MockupPane
-        key={`${screen.id} ${screen.mockupId ?? ""}`}
+        key={`${screen.id} ${shown.id ?? ""}`}
         screen={screen}
+        shown={shown}
+        onShow={(id) => {
+          showEarlier(id);
+          selectNote(undefined);
+        }}
         viewport={view.viewport}
         zoom={memory.zoom}
         onZoom={(zoom) => change({ zoom })}
@@ -71,9 +103,26 @@ export function App() {
         onSave={saveDraft}
       />
       <Splitter label="Width of the details" value={memory.detailsWidth} min={220} max={600} grows="left" onChange={(detailsWidth) => change({ detailsWidth })} />
-      <Details key={screen.id} screen={screen} selectedNote={selectedNote} onSelectNote={selectNote} isWriting={draft !== undefined} onEditNote={startEditing} onChangeNote={changeNote} />
+      <Details
+        key={screen.id}
+        screen={screen}
+        shown={shown}
+        approval={view.approval}
+        selectedNote={selectedNote}
+        onSelectNote={pickNote}
+        isWriting={draft !== undefined}
+        onEditNote={startEditing}
+        onEdit={makeEdit}
+        onLateProblem={setLateProblem}
+      />
+      {lateProblem && <div className="late"><Problem text={lateProblem} /><button className="secondary" onClick={() => setLateProblem(undefined)}>Close</button></div>}
     </div>
   );
+}
+
+function shownMockup(screen: ScreenView, earlier: string | undefined): Shown {
+  const image = earlier === undefined ? undefined : screen.earlierImages[earlier];
+  return image ? { id: earlier, image, isEarlier: true } : { id: screen.mockupId, image: screen.image, isEarlier: false };
 }
 
 /** The screen of an unsaved note was deleted. The text is shown until the owner lets it go. */
@@ -88,11 +137,11 @@ function LostDraft({ screen, note, onDiscard }: { screen: string; note: string; 
   );
 }
 
-function Message({ title, text, isProblem = false }: { title: string; text: string; isProblem?: boolean }) {
+function Unreadable({ problem }: { problem: string }) {
   return (
-    <main className="message" role={isProblem ? "alert" : undefined}>
-      <h1>{isProblem && <i className="codicon codicon-error" aria-hidden />}{title}</h1>
-      <p>{text}</p>
+    <main className="message" role="alert">
+      <h1><i className="codicon codicon-error" aria-hidden />This design can't be shown</h1>
+      <p>{problem}</p>
       <button className="primary" onClick={() => send({ type: "openAsText" })}>Open as text</button>
     </main>
   );

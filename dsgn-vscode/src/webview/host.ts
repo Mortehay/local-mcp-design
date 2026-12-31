@@ -1,4 +1,4 @@
-import type { Edit, EditResult, FromWebview, ToWebview } from "../messages";
+import type { Edit, EditResult, FromWebview, Request, ToWebview } from "../messages";
 import type { Draft } from "./drafts";
 import type { Zoom } from "./geometry";
 
@@ -31,10 +31,12 @@ window.addEventListener("message", ({ data }: MessageEvent<ToWebview>) => {
   waiting.delete(data.request);
 });
 
-export function sendEdit(edit: Edit): Promise<EditResult> {
+export function ask(what: Request): Promise<EditResult> {
   const request = ++lastRequest;
   return new Promise((resolve) => {
     waiting.set(request, resolve);
-    send({ type: "edit", request, edit });
+    send({ request, ...what });
   });
 }
+
+export const sendEdit = (edit: Edit) => ask({ type: "edit", edit });

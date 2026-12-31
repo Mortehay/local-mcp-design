@@ -1,7 +1,7 @@
 {
   "name": "dsgn-vscode",
   "displayName": "dsgn",
-  "description": "View .dsgn design files and write notes on their mockups",
+  "description": "View and edit .dsgn design files: screens, mockups and notes",
   "version": "0.1.0",
   "publisher": "dsgn",
   "private": true,
@@ -32,6 +32,7 @@
     "@vscode/codicons": "0.0.44",
     "@vscode/vsce": "4.1.1",
     "esbuild": "0.28.2",
+    "image-size": "2.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "5.9.3",

@@ -32,6 +32,7 @@ Everything builds, tests and packages in Docker. The host needs only Docker, Mak
 - Building or shipping a Gemini or OpenAI connection. If the owner adds such an MCP server to `.mcp.json`, Claude can use it.
 - Changes to the Forge Assets code.
 - Drawing `.pen` files. Linking a screen to a frame in one is planned after the trial, in ticket 08.
+- A board with all screens side by side: planned in ticket 09.
 
 ## User Stories
 
@@ -266,6 +267,7 @@ Behaviour:
 - Each finished edit is applied with `WorkspaceEdit` and saved at once, so outside changes keep loading.
 - Edits are applied to the latest document text, never to an old copy held by the webview. The viewer takes the same lock file as the servers while it saves.
 - Undo and redo in the viewer are saved at once too.
+- An approval counts only for the image the owner was looking at. If it was replaced in the meantime, the viewer refuses.
 - Outside changes keep the selected screen, zoom and any half-written note. If the selected screen was deleted, the viewer selects the first one.
 - The approve button is disabled with an explanation when `DSGN_APPROVAL=claude`. An approved screen shows who approved it.
 - Invalid files show the problem and an **Open as text** button, and are never overwritten. An empty file offers **Create design**.

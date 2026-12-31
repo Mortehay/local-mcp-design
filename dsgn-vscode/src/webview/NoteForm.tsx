@@ -3,11 +3,13 @@ import { type FormEvent, type KeyboardEvent, type RefObject, useEffect, useLayou
 import { type Draft, needsNewBox } from "./drafts";
 import { type Box, boxProblem, type Size } from "./geometry";
 import { KIND } from "./kinds";
+import { Problem } from "./Problem";
 
 interface Props {
   draft: Draft;
   mockupId: string | undefined;
-  size: Size;
+  /** Unknown when the image can't be shown; the box can't be changed then. */
+  size: Size | undefined;
   /** The form stays next to the draft's box, inside this pane. */
   pane: RefObject<HTMLDivElement | null>;
   onChange: (draft: Draft) => void;
@@ -24,7 +26,7 @@ function useBeside(form: RefObject<HTMLFormElement | null>, pane: RefObject<HTML
   const place = () => {
     if (!form.current || !pane.current) return;
     const area = pane.current.getBoundingClientRect();
-    const box = pane.current.querySelector(".box.draft")?.getBoundingClientRect();
+    const box = pane.current.querySelector('.box.draft, .box[aria-pressed="true"]')?.getBoundingClientRect();
     const { offsetWidth: width, offsetHeight: height } = form.current;
     const keep = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
     const below = (box?.bottom ?? area.top) + GAP;
@@ -53,7 +55,7 @@ export function NoteForm({ draft, mockupId, size, pane, onChange, onRedraw, onCa
 
   const { note, kind, box, original } = draft;
   const outdated = needsNewBox(draft, mockupId);
-  const wrongBox = outdated ? "The image changed while you were writing. Draw the box again." : box && boxProblem(box, size);
+  const wrongBox = outdated ? "The image changed while you were writing. Draw the box again." : box && size && boxProblem(box, size);
   const canSave = note.trim() !== "" && !wrongBox && !isSaving;
 
   const save = async () => {
@@ -87,7 +89,7 @@ export function NoteForm({ draft, mockupId, size, pane, onChange, onRedraw, onCa
           </label>
         ))}
       </fieldset>
-      {box && (
+      {box && size && (
         <fieldset className="numbers">
           <legend>Box, in image pixels</legend>
           {SIDES.map(([side, label]) => (
@@ -98,11 +100,11 @@ export function NoteForm({ draft, mockupId, size, pane, onChange, onRedraw, onCa
           ))}
         </fieldset>
       )}
-      {(wrongBox ?? failure) && <p role="alert" className="wrong"><i className="codicon codicon-warning" aria-hidden />{wrongBox ?? failure}</p>}
+      <Problem text={wrongBox ?? failure} />
       <div className="actions">
         <button type="submit" className="primary" disabled={!canSave} title="Save (Ctrl+Enter)">Save</button>
         <button type="button" className="secondary" onClick={onCancel} title="Cancel (Escape)">Cancel</button>
-        {box && <button type="button" className="secondary end" onClick={onRedraw}>Draw again</button>}
+        {box && size && <button type="button" className="secondary end" onClick={onRedraw}>Draw again</button>}
       </div>
     </form>
   );

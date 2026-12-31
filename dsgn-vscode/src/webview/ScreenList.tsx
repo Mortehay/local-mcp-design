@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { ScreenView } from "../messages";
+import { NewScreen } from "./NewForms";
 import { Status } from "./Status";
 
 interface Props {
@@ -9,6 +11,11 @@ interface Props {
 }
 
 export function ScreenList({ name, screens, chosen, onChoose }: Props) {
+  const [isAdding, setAdding] = useState(false);
+  const added = (id: string) => {
+    setAdding(false);
+    onChoose(id);
+  };
   return (
     <nav className="list-pane" aria-label="Screens">
       <h1 className="pane-title" title={name}>{name}</h1>
@@ -23,6 +30,9 @@ export function ScreenList({ name, screens, chosen, onChoose }: Props) {
           </li>
         ))}
       </ul>
+      {isAdding
+        ? <NewScreen taken={screens.map((s) => s.id)} onDone={added} onCancel={() => setAdding(false)} />
+        : <button className="row screen-row" onClick={() => setAdding(true)}><i className="codicon codicon-add" aria-hidden />New screen</button>}
     </nav>
   );
 }

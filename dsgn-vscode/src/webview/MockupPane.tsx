@@ -1,14 +1,23 @@
 import type { Viewport } from "@dsgn/core/schema";
 import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ScreenView } from "../messages";
+import type { Image as Mockup, ScreenView } from "../messages";
 import { type Draft, needsNewBox } from "./drafts";
 import { type Box, boxBetween, clampScale, middleBox, nextStep, placeBox, scaleOf, type Size, type Zoom } from "./geometry";
 import { KIND } from "./kinds";
 import { NoteForm } from "./NoteForm";
 import { splitNotes } from "./notes";
 
+/** The image that is shown: the screen's current one or an earlier one. */
+export interface Shown {
+  id: string | undefined;
+  image: Mockup | null;
+  isEarlier: boolean;
+}
+
 interface Props {
   screen: ScreenView;
+  shown: Shown;
+  onShow: (mockupId: string | undefined) => void;
   viewport: Viewport;
   zoom: Zoom;
   onZoom: (zoom: Zoom) => void;
@@ -55,8 +64,8 @@ function usePaneSize() {
   return { ref, size };
 }
 
-export function MockupPane({ screen, viewport, zoom, onZoom, selectedNote, onSelectNote, draft, onDraft, onSave }: Props) {
-  const { image } = screen;
+export function MockupPane({ screen, shown, onShow, viewport, zoom, onZoom, selectedNote, onSelectNote, draft, onDraft, onSave }: Props) {
+  const { image, isEarlier } = shown;
   const { loaded, hasFailed } = useImage(image && "src" in image ? image.src : undefined);
   const { ref: pane, size: paneSize } = usePaneSize();
   const stage = useRef<HTMLDivElement>(null);
@@ -97,7 +106,7 @@ export function MockupPane({ screen, viewport, zoom, onZoom, selectedNote, onSel
 
   useEffect(() => {
     if (selectedNote) stage.current?.querySelector(`[data-note="${selectedNote}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selectedNote]);
+  }, [selectedNote, loaded === undefined]);
 
   const [isDrawing, setDrawing] = useState(false);
   const [rubber, setRubber] = useState<Box>();
@@ -111,7 +120,7 @@ export function MockupPane({ screen, viewport, zoom, onZoom, selectedNote, onSel
     pane.current?.focus();
   };
   const save = async () => {
-    const problem = await onSave(size!);
+    const problem = await onSave(size ?? viewport);
     if (!problem) pane.current?.focus();
     return problem;
   };
@@ -159,20 +168,26 @@ export function MockupPane({ screen, viewport, zoom, onZoom, selectedNote, onSel
     else if (e.key === "-") zoomTo(nextStep(scale, -1));
     else if (e.key === "0") onZoom("fit");
     else if (e.key === "1") zoomTo(1);
-    else if (e.key === "n" && !draft) setDrawing(true);
+    else if (e.key === "n" && !draft && !isEarlier) setDrawing(true);
     else if (e.key === "Escape" && isDrawing) setDrawing(false);
     else if (e.key === "Escape") onSelectNote(undefined);
     else return;
     e.preventDefault();
   };
 
-  const current = splitNotes(screen).current.filter((n) => n.id !== draft?.original?.id);
-  const shownBox = rubber ?? (draft && !needsNewBox(draft, screen.mockupId) && !isDrawing ? draft.box : undefined);
+  const notes = splitNotes(screen.annotations, shown.id).here.filter((n) => isEarlier || n.id !== draft?.original?.id);
+  const shownBox = rubber ?? (draft && !isEarlier && !needsNewBox(draft, screen.mockupId) && !isDrawing ? draft.box : undefined);
   return (
     <main className="mockup-pane" onKeyDown={press}>
       <div className="toolbar" role="toolbar" aria-label="Zoom">
         <span className="cut path" title={image?.path}>{image?.path ?? "No image yet"}</span>
-        {size && <button className="icon worded" aria-pressed={isDrawing} disabled={draft !== undefined} onClick={() => setDrawing(!isDrawing)} title="Add note (n)"><i className="codicon codicon-add" aria-hidden />Add note</button>}
+        {screen.previousMockups.length > 0 && (
+          <select aria-label="Image" value={isEarlier ? shown.id : ""} onChange={(e) => onShow(e.target.value || undefined)}>
+            <option value="">Current image</option>
+            {screen.previousMockups.map((m, i) => <option key={m.id} value={m.id}>Image {i + 1}</option>).reverse()}
+          </select>
+        )}
+        {size && !isEarlier && <button className="icon worded" aria-pressed={isDrawing} disabled={draft !== undefined} onClick={() => setDrawing(!isDrawing)} title="Add note (n)"><i className="codicon codicon-add" aria-hidden />Add note</button>}
         {size && <span className="muted">{size.width} × {size.height}</span>}
         {size && (
           <>
@@ -183,6 +198,7 @@ export function MockupPane({ screen, viewport, zoom, onZoom, selectedNote, onSel
           </>
         )}
       </div>
+      {isEarlier && <p className="notice"><i className="codicon codicon-history" aria-hidden />Earlier image, read-only.<button className="link" onClick={() => onShow(undefined)}>Show the current image</button></p>}
       {problem && <p className="notice" role="alert"><i className="codicon codicon-warning" aria-hidden />{problem} <span className="path">{image?.path}</span></p>}
       {isDrawing && (
         <p className="notice" role="status">
@@ -195,7 +211,7 @@ export function MockupPane({ screen, viewport, zoom, onZoom, selectedNote, onSel
         {size && (
           <div className={`stage ${image ? "" : "outline"}`} ref={stage} style={{ width: size.width * scale, height: size.height * scale }}>
             {loaded ? <img src={loaded.src} alt={`Mockup of ${screen.title}`} draggable={false} /> : <p className="muted">No image yet. This is the size of the screen.</p>}
-            {current.map(({ id, number, box, note, kind, resolved }) => (
+            {notes.map(({ id, number, box, note, kind, resolved }) => (
               <button
                 key={id} data-note={id} style={placeBox(box, scale)} aria-pressed={id === selectedNote} title={note}
                 className={`box ${kind} ${resolved ? "resolved" : ""}`}
@@ -209,7 +225,7 @@ export function MockupPane({ screen, viewport, zoom, onZoom, selectedNote, onSel
           </div>
         )}
       </div>
-      {draft && size && !isDrawing && (
+      {draft && (size || problem) && !isDrawing && !(isEarlier && draft.box) && (
         <NoteForm draft={draft} mockupId={screen.mockupId} size={size} pane={pane} onChange={onDraft} onRedraw={() => setDrawing(true)} onCancel={stopWriting} onSave={save} />
       )}
     </main>

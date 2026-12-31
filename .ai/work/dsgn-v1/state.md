@@ -20,9 +20,8 @@ decided:
 - New mockup resets to draft; file records who approved; viewer uses VS Code theme colours; first trial in auto-orbit-service-game
 - Forge's expand_prompt and imagine are not used for screens: they forbid writing in the picture
 - Notes are drawn with an Add note button; plain dragging moves the image
-- .pen files are linked, not drawn: ticket 08, after the trial
+- .pen files are linked, not drawn: ticket 08, after the trial; a board with all screens is ticket 09
 open:
-- Owner sent a Pencil screenshot as an example: do they want a board with all screens side by side? Not planned yet
 - Owner still has to approve dsgn once through a project's own .mcp.json; tested so far by passing the same config to Claude Code directly
-done: tickets 01 to 05 built, tested and committed, not reviewed by anyone else; grilling; Forge examined and tried with 4 garage images: layout good, spelling unreliable at both sizes; spec in .ai/specs/dsgn-v1/spec.md; seven tickets in .ai/tickets/; project-context, domain, tech-stack and DESIGN filled in
-next: ticket 06, .ai/tickets/06-owner-can-manage-screens.md
+done: tickets 01 to 05 committed, and 06 too; nothing reviewed by anyone else; grilling; Forge examined and tried with 4 garage images: layout good, spelling unreliable at both sizes; spec in .ai/specs/dsgn-v1/spec.md; nine tickets in .ai/tickets/; project-context, domain, tech-stack and DESIGN filled in
+next: ticket 07, the garage trial, .ai/tickets/07*; ask before changing the game project or creating a Forge concept

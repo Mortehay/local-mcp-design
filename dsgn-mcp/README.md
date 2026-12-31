@@ -4,7 +4,7 @@ An MCP server that lets Claude Code create, read and change `.dsgn` files: UI de
 
 It runs in Docker, works only on local files and needs no network.
 
-**Current state:** the server is complete. The VS Code viewer can't approve screens yet, so with `DSGN_APPROVAL=human` nobody can approve a screen with the tools for now.
+**Current state:** the server is complete, and so is the VS Code viewer in `dsgn-vscode/`, where you approve screens.
 
 ## Set up
 
