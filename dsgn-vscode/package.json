@@ -1,0 +1,42 @@
+{
+  "name": "dsgn-vscode",
+  "displayName": "dsgn",
+  "description": "View .dsgn design files and write notes on their mockups",
+  "version": "0.1.0",
+  "publisher": "dsgn",
+  "private": true,
+  "engines": { "vscode": "^1.100.0" },
+  "categories": ["Visualization"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "languages": [{ "id": "json", "extensions": [".dsgn"] }],
+    "customEditors": [
+      {
+        "viewType": "dsgn.design",
+        "displayName": "Design",
+        "selector": [{ "filenamePattern": "*.dsgn" }],
+        "priority": "default"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "tsc --noEmit && node esbuild.mjs",
+    "test": "vitest run",
+    "package": "vsce package --no-dependencies --skip-license --allow-missing-repository --out dsgn-vscode.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/vscode": "1.100.0",
+    "@vscode/codicons": "0.0.44",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  },
+  "overrides": { "minimatch": ">=11.0.8" }
+}

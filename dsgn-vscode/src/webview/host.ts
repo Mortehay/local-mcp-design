@@ -1,0 +1,40 @@
+import type { Edit, EditResult, FromWebview, ToWebview } from "../messages";
+import type { Draft } from "./drafts";
+import type { Zoom } from "./geometry";
+
+/** What the viewer remembers while its tab is hidden. */
+export interface Memory {
+  screen?: string;
+  zoom: Zoom;
+  listWidth: number;
+  detailsWidth: number;
+  /** By screen id. */
+  drafts: Record<string, Draft>;
+}
+
+declare function acquireVsCodeApi(): { postMessage(message: FromWebview): void; getState(): Partial<Memory> | undefined; setState(memory: Memory): unknown };
+
+const vscode = acquireVsCodeApi();
+
+export const send = (message: FromWebview) => vscode.postMessage(message);
+export const recall = (): Memory => ({ zoom: "fit", listWidth: 220, detailsWidth: 320, drafts: {}, ...vscode.getState() });
+export const remember = (memory: Memory): void => {
+  vscode.setState(memory);
+};
+
+const waiting = new Map<number, (result: EditResult) => void>();
+let lastRequest = 0;
+
+window.addEventListener("message", ({ data }: MessageEvent<ToWebview>) => {
+  if (data.type !== "edited") return;
+  waiting.get(data.request)?.(data.result);
+  waiting.delete(data.request);
+});
+
+export function sendEdit(edit: Edit): Promise<EditResult> {
+  const request = ++lastRequest;
+  return new Promise((resolve) => {
+    waiting.set(request, resolve);
+    send({ type: "edit", request, edit });
+  });
+}
