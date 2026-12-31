@@ -27,6 +27,8 @@ dsgn doesn't draw or generate anything itself. It isn't a replacement for Figma,
 
 They share only the `.dsgn` file, so you can use either one alone.
 
+Images come from a generator you connect yourself, such as [Forge Assets](https://github.com/Mortehay/local-mcp-generator), which runs on your own graphics card.
+
 ## Quick start
 
 You need Docker, `make`, VS Code 1.100 or newer, and Claude Code. Node.js isn't needed: everything is built in Docker.
@@ -47,11 +49,13 @@ You need Docker, `make`, VS Code 1.100 or newer, and Claude Code. Node.js isn't 
    make print-mcp-config
    ```
 
-3. If you have no image generator connected, add this line to `.env` in your project:
+3. Choose where images come from, in `.env` in your project:
 
    ```bash
-   DSGN_IMAGE_FLOW=manual
+   DSGN_IMAGE_FLOW=manual   # Claude writes the prompt, you make the image
    ```
+
+   To let Claude make them with Forge, see [Make images with Forge](#make-images-with-forge).
 
 4. Start Claude Code in your project, approve the `dsgn` server, and ask:
 
@@ -59,7 +63,27 @@ You need Docker, `make`, VS Code 1.100 or newer, and Claude Code. Node.js isn't 
 
 5. Open `design/app.dsgn` in VS Code.
 
-The [server guide](dsgn-mcp/README.md) explains how to connect an image generator and choose who may approve screens.
+The [server guide](dsgn-mcp/README.md) explains all settings, such as who may approve screens.
+
+## Make images with Forge
+
+[Forge Assets](https://github.com/Mortehay/local-mcp-generator) is a separate MCP server. With it, Claude makes the mockups itself and adds them to your screens.
+
+1. Set `FORGE_URL` and `FORGE_TOKEN` where Claude Code starts, for example in `~/.bashrc`.
+2. Add Forge next to `dsgn` in your project's `.mcp.json`:
+
+   ```json
+   "forge": {
+     "type": "http",
+     "url": "${FORGE_URL}",
+     "headers": { "Authorization": "Bearer ${FORGE_TOKEN}" }
+   }
+   ```
+
+3. Set `DSGN_IMAGE_FLOW=forge` in your project's `.env`.
+4. Restart Claude Code from a new terminal and ask: *Make a mockup for the login screen with Forge.*
+
+The [full steps](dsgn-mcp/README.md#connect-forge-to-make-images) cover the token, image sizes, styles and what to do when it doesn't connect.
 
 ## Commands
 

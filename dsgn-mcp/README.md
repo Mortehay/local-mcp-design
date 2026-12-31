@@ -80,30 +80,82 @@ A wrong value or a misspelled `DSGN_` name is reported, and nothing can be appro
 
 These settings prevent mistakes. They are not a lock: Claude can also edit project files without dsgn.
 
-## Connect image generators
+## Connect Forge to make images
 
-dsgn stores images but never makes them. Generators are separate entries in the same `.mcp.json`, and Claude calls them directly. dsgn doesn't read that file.
+dsgn stores images but never makes them. [Forge Assets](https://github.com/Mortehay/local-mcp-generator) is a separate MCP server that makes them on your own graphics card. It can run on this computer or another one in your network. Claude talks to both servers and passes the image from Forge to dsgn.
 
-Use the entry's name as `DSGN_IMAGE_FLOW`. Forge Assets, on this or another computer:
+You need a running Forge. Its [connection guide](https://github.com/Mortehay/local-mcp-generator/blob/main/docs/mcp-connect.md) explains how to get a token and let another computer in.
 
-```json
-"forge": {
-  "type": "http",
-  "url": "${FORGE_URL}",
-  "headers": { "Authorization": "Bearer ${FORGE_TOKEN}" }
-}
-```
+1. Set Forge's address and token where Claude Code starts, for example in `~/.bashrc`:
 
-Set both variables where Claude Code starts, for example in `~/.bashrc`. Only the address changes when Forge moves:
+   ```bash
+   export FORGE_URL='http://<address of Forge>:8765/mcp'
+   export FORGE_TOKEN='<your token>'
+   ```
 
-```bash
-export FORGE_URL='http://<address of Forge>:8765/mcp'
-export FORGE_TOKEN='…'
-```
+   The token is in Forge's own `.env`, or you create one for a person in Forge's Admin tab.
 
-If Forge is already connected under another name, such as `forge-assets`, keep that entry and set `DSGN_IMAGE_FLOW=forge-assets`.
+2. Put both servers in `.mcp.json` in the root of your project. Take the `dsgn` part from `make print-mcp-config`:
 
-Any other generator with an MCP server, for example for Gemini, gets its own entry in the same way, following its own guide. A generator without one can still be used by hand: save the image in the project. Never write a token into `.mcp.json`.
+   ```json
+   {
+     "mcpServers": {
+       "dsgn": {
+         "command": "docker",
+         "args": [
+           "run", "-i", "--rm", "--network", "none",
+           "--user", "1000:1000",
+           "-v", "${CLAUDE_PROJECT_DIR:-.}:/workspace",
+           "-w", "/workspace",
+           "dsgn-mcp:latest"
+         ]
+       },
+       "forge": {
+         "type": "http",
+         "url": "${FORGE_URL}",
+         "headers": { "Authorization": "Bearer ${FORGE_TOKEN}" }
+       }
+     }
+   }
+   ```
+
+   Leave `${FORGE_TOKEN}` as it is: Claude Code fills it in. Never write the token itself into this file.
+
+3. Choose Forge in your project's `.env`. The value is the name used in `.mcp.json`:
+
+   ```bash
+   DSGN_IMAGE_FLOW=forge
+   ```
+
+4. Open a new terminal, so the variables are set, and start Claude Code from it. If you use VS Code, close all its windows and start it from that terminal with `code .`. Approve both servers; `/mcp` should show `dsgn` and `forge` as connected.
+
+5. Ask for a mockup:
+
+   > Make a mockup for the login screen in design/app.dsgn with Forge.
+
+Claude then writes the prompt, starts the job in Forge, waits for it, saves the picture in your project and adds it to the screen. You can follow the job in the Queue tab of Forge's web page.
+
+**Good to know**
+
+- **Text in images is often misspelled.** Claude is told to take the words for the code from your app or the prompt, not from the picture.
+- **Sizes** must be multiples of 16: use 1280x720, or 1920x1088 instead of 1920x1080.
+- **Style:** Forge calls its styles concepts, and many of them say "no text". Set `DSGN_FORGE_CONCEPT` to one that suits screens, or ask Claude to use no house style.
+- **Approving is separate.** Approving a screen in dsgn doesn't approve the picture in Forge.
+- **Already connected with `claude mcp add`?** Keep that connection, skip the `forge` part above, and use its name, for example `DSGN_IMAGE_FLOW=forge-assets`. Still set `FORGE_TOKEN` as in step 1, because Claude needs it to download the picture.
+
+**If Forge doesn't work**
+
+| Problem | Try |
+|---|---|
+| `401`, or the image can't be downloaded | `FORGE_TOKEN` is missing or wrong. `[ -n "$FORGE_TOKEN" ] && echo set` shows whether it is set, without printing it |
+| `403` | Forge doesn't allow this computer's address. Add it in Forge's Admin tab |
+| No connection, or a timeout | Check the address, that Forge is running, and its firewall |
+
+## Other generators
+
+Any generator with an MCP server, for example for Gemini, gets its own entry in `.mcp.json`, following its own guide. Set `DSGN_IMAGE_FLOW` to the name of that entry.
+
+Without an MCP server, use `DSGN_IMAGE_FLOW=manual`: Claude writes the prompt, you make the image anywhere and save it in the project, and Claude adds it to the screen.
 
 ## Tools
 
