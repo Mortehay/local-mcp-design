@@ -1,0 +1,54 @@
+{
+  "version": "0.1.0",
+  "name": "Example App - Garage UI",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "screens": [
+    {
+      "id": "garage-main",
+      "title": "Main Garage",
+      "status": "draft",
+      "mockupId": "mock-1",
+      "mockupPath": "./assets/garage-main-1.webp",
+      "prompt": "A garage screen in a dark-fantasy car workshop game: a top bar with the title \"Garage\" and \"240 gold\", and three panels with the buttons \"Repair\", \"Put on lift\" and \"Build\".",
+      "generator": "forge",
+      "previousMockups": [],
+      "annotations": [
+        {
+          "id": "ann-1",
+          "mockupId": "mock-1",
+          "box": {
+            "x": 108,
+            "y": 583,
+            "w": 296,
+            "h": 77
+          },
+          "note": "Metallic brass repair button with glow on hover",
+          "kind": "code",
+          "author": "human",
+          "resolved": false
+        },
+        {
+          "id": "ann-2",
+          "mockupId": "mock-1",
+          "box": {
+            "x": 1040,
+            "y": 44,
+            "w": 98,
+            "h": 54
+          },
+          "note": "Put a coin icon before the gold amount and keep it on one line",
+          "kind": "mockup",
+          "author": "human",
+          "resolved": false
+        }
+      ],
+      "codeTarget": {
+        "component": "src/screens/GarageScreen.tsx",
+        "layoutNotes": "3 equal panels in one row, buttons aligned at the bottom"
+      }
+    }
+  ]
+}

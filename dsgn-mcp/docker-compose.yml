@@ -1,0 +1,18 @@
+# For building and trying the server by hand. Claude Code uses `docker run`; see README.md.
+services:
+  dsgn-mcp:
+    build: .
+    image: dsgn-mcp:latest
+    stdin_open: true
+    network_mode: none
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /workspace
+    volumes:
+      - ${PROJECT:-./example}:/workspace
+
+  test:
+    build:
+      context: .
+      target: test
+    network_mode: none
+    profiles: [test]

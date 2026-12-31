@@ -1,0 +1,183 @@
+import path from "node:path";
+import { z } from "zod";
+import { DesignError, findScreen } from "./design.js";
+import { Annotation, Author, Box, CodeTarget, type Design, MockupPath, NoteKind, Screen, ScreenId, Status } from "./schema.js";
+import { mayApprove, type Settings } from "./settings.js";
+
+/** Every change returns a new design and leaves the one it was given alone. */
+
+export const NewScreen = z.strictObject({
+  id: ScreenId.describe("Lower-case with dashes, like garage-main"),
+  title: Screen.shape.title,
+  prompt: Screen.shape.prompt.describe("Prompt that made the image, or will make it"),
+  generator: Screen.shape.generator.describe("What made the image, like forge or gemini"),
+  mockupPath: MockupPath.optional().describe("An existing image, relative to the .dsgn file. Leave out when there is no image yet"),
+  codeTarget: CodeTarget.optional(),
+});
+export type NewScreen = z.infer<typeof NewScreen>;
+
+export const ScreenPatch = z
+  .strictObject({
+    title: Screen.shape.title.optional(),
+    prompt: z.string().nullable().optional().describe("With a new mockupPath: the prompt that made that image. Alone: corrects the current prompt"),
+    generator: Screen.shape.generator.unwrap().nullable().optional().describe("What made the image, like forge or gemini"),
+    mockupPath: MockupPath.optional().describe("A new image, relative to the .dsgn file. The current one moves to previousMockups and the screen becomes a draft"),
+    codeTarget: z
+      .strictObject({ component: z.string().nullable().optional(), layoutNotes: z.string().nullable().optional() })
+      .nullable()
+      .optional()
+      .describe("Only the fields given are changed"),
+  })
+  .refine((patch) => Object.values(patch).some((value) => value !== undefined), "give at least one field to change");
+export type ScreenPatch = z.infer<typeof ScreenPatch>;
+
+export const NewAnnotation = z.strictObject({
+  box: Box,
+  note: Annotation.shape.note,
+  kind: NoteKind.default("code"),
+  author: Author.default("llm"),
+});
+export type NewAnnotation = z.infer<typeof NewAnnotation>;
+
+export interface Size { width: number; height: number }
+
+function replaceScreen(design: Design, screen: Screen): Design {
+  return { ...design, screens: design.screens.map((s) => (s.id === screen.id ? screen : s)) };
+}
+
+export function addScreen(design: Design, { mockupPath, ...fields }: NewScreen): Design {
+  if (design.screens.some((s) => s.id === fields.id)) throw new DesignError(`There is already a screen "${fields.id}".`);
+  const screen: Screen = { ...fields, status: "draft", previousMockups: [], annotations: [] };
+  return { ...design, screens: [...design.screens, mockupPath ? replaceMockup(screen, { mockupPath, prompt: fields.prompt, generator: fields.generator }) : screen] };
+}
+
+function nextMockupId({ mockupId, previousMockups }: Screen): string {
+  const numbers = [mockupId, ...previousMockups.map((m) => m.id)].map((id) => Number(id?.match(/^mock-(\d+)$/)?.[1] ?? 0));
+  return `mock-${Math.max(...numbers) + 1}`;
+}
+
+/** Keeps the current image with its own prompt and generator, and makes the screen a draft again. */
+export function replaceMockup(screen: Screen, next: { mockupPath: string; prompt?: string; generator?: string }): Screen {
+  const { approvedBy: _, mockupId, mockupPath, prompt, generator, ...rest } = screen;
+  const previousMockups = mockupId && mockupPath ? [...screen.previousMockups, { id: mockupId, mockupPath, prompt, generator }] : screen.previousMockups;
+  return { ...rest, status: "draft", mockupId: nextMockupId(screen), ...next, previousMockups };
+}
+
+const samePath = (a: string | undefined, b: string) => a !== undefined && path.posix.normalize(a) === path.posix.normalize(b);
+
+/** The patch's image, if it is another one than the current. */
+export function newMockupPath(screen: Screen, { mockupPath }: ScreenPatch): string | undefined {
+  return mockupPath !== undefined && !samePath(screen.mockupPath, mockupPath) ? mockupPath : undefined;
+}
+
+const orNothing = <T>(value: T | null | undefined, current: T | undefined) => (value === undefined ? current : (value ?? undefined));
+
+export function updateScreen(design: Design, screenId: string, patch: ScreenPatch): Design {
+  let screen = findScreen(design, screenId);
+  const mockupPath = newMockupPath(screen, patch);
+  if (mockupPath) {
+    const planned = screen.mockupPath ? {} : { prompt: screen.prompt, generator: screen.generator };
+    screen = replaceMockup(screen, { mockupPath, ...planned });
+  }
+  const codeTarget = patch.codeTarget && {
+    component: orNothing(patch.codeTarget.component, screen.codeTarget?.component),
+    layoutNotes: orNothing(patch.codeTarget.layoutNotes, screen.codeTarget?.layoutNotes),
+  };
+  return replaceScreen(design, {
+    ...screen,
+    title: patch.title ?? screen.title,
+    prompt: orNothing(patch.prompt, screen.prompt),
+    generator: orNothing(patch.generator, screen.generator),
+    codeTarget: orNothing(codeTarget, screen.codeTarget),
+  });
+}
+
+export function deleteScreen(design: Design, screenId: string): Design {
+  const { id } = findScreen(design, screenId);
+  return { ...design, screens: design.screens.filter((s) => s.id !== id) };
+}
+
+/** settings are needed only for approving. */
+export function setStatus(design: Design, screenId: string, status: Status, who: Author, settings: Settings | undefined): { design: Design; warning?: string } {
+  const screen = findScreen(design, screenId);
+  if (screen.status === status) return { design };
+  if (status === "draft") {
+    const { approvedBy: _, ...rest } = screen;
+    return { design: replaceScreen(design, { ...rest, status }) };
+  }
+  if (status === "implemented") {
+    if (screen.status !== "approved") throw new DesignError(`${screenId} is a draft. It must be approved before it can be implemented.`);
+    return { design: replaceScreen(design, { ...screen, status }) };
+  }
+  if (!settings) throw new Error("approving needs the project's settings");
+  if (!mayApprove(settings, who)) {
+    throw new DesignError(
+      who === "llm"
+        ? "Only the owner can approve screens in this project (DSGN_APPROVAL=human). Ask them to approve it in the dsgn viewer in VS Code."
+        : "Only Claude can approve screens in this project (DSGN_APPROVAL=claude).",
+    );
+  }
+  const open = screen.annotations.filter((a) => a.kind === "mockup" && !a.resolved).length;
+  return {
+    design: replaceScreen(design, { ...screen, status, approvedBy: who }),
+    ...(open ? { warning: `${screenId} is approved with ${open} open mockup ${open === 1 ? "note" : "notes"}.` } : {}),
+  };
+}
+
+function newAnnotationId(taken: string[]): string {
+  for (;;) {
+    const id = `ann-${crypto.randomUUID().slice(0, 8)}`;
+    if (!taken.includes(id)) return id;
+  }
+}
+
+function checkBox({ x, y, w, h }: Box, size: Size, surface: string): void {
+  if (x + w > size.width || y + h > size.height) throw new DesignError(`The box goes outside the ${surface}, which is ${size.width}x${size.height}.`);
+}
+
+const surfaceOf = (screen: Screen) => (screen.mockupPath ? "image" : "viewport");
+
+/** size is the current mockup's, or the viewport's when the screen has no mockup. */
+export function addAnnotation(design: Design, screenId: string, note: NewAnnotation, size: Size): { design: Design; annotation: Annotation } {
+  const screen = findScreen(design, screenId);
+  checkBox(note.box, size, surfaceOf(screen));
+  const annotation: Annotation = {
+    id: newAnnotationId(screen.annotations.map((a) => a.id)),
+    ...(screen.mockupId ? { mockupId: screen.mockupId } : {}),
+    ...note,
+    resolved: false,
+  };
+  return { design: replaceScreen(design, { ...screen, annotations: [...screen.annotations, annotation] }), annotation };
+}
+
+function screenWithNote(design: Design, screenId: string, annotationId: string): Screen {
+  const screen = findScreen(design, screenId);
+  if (!screen.annotations.some((a) => a.id === annotationId)) {
+    const known = screen.annotations.map((a) => a.id).join(", ");
+    throw new DesignError(`There is no note "${annotationId}" on ${screenId}. ${known ? `Its notes: ${known}.` : "It has no notes."}`);
+  }
+  return screen;
+}
+
+const patchNote = (design: Design, screen: Screen, annotationId: string, patch: Partial<Annotation>) =>
+  replaceScreen(design, { ...screen, annotations: screen.annotations.map((a) => (a.id === annotationId ? { ...a, ...patch } : a)) });
+
+export function resolveAnnotation(design: Design, screenId: string, annotationId: string, resolved: boolean): Design {
+  return patchNote(design, screenWithNote(design, screenId, annotationId), annotationId, { resolved });
+}
+
+export type AnnotationPatch = Partial<Pick<Annotation, "note" | "kind">> & { box?: { box: Box; size: Size } };
+
+/** A box can only be moved on the image the screen has now. */
+export function changeAnnotation(design: Design, screenId: string, annotationId: string, { box: moved, ...patch }: AnnotationPatch): Design {
+  const screen = screenWithNote(design, screenId, annotationId);
+  if (!moved) return patchNote(design, screen, annotationId, patch);
+  if (screen.annotations.find((a) => a.id === annotationId)!.mockupId !== screen.mockupId) throw new DesignError("This note belongs to an earlier image, so its box can't be moved.");
+  checkBox(moved.box, moved.size, surfaceOf(screen));
+  return patchNote(design, screen, annotationId, { ...patch, box: moved.box });
+}
+
+export function deleteAnnotation(design: Design, screenId: string, annotationId: string): Design {
+  const screen = screenWithNote(design, screenId, annotationId);
+  return replaceScreen(design, { ...screen, annotations: screen.annotations.filter((a) => a.id !== annotationId) });
+}
