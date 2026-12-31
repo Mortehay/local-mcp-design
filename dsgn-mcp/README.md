@@ -4,7 +4,7 @@ An MCP server that lets Claude Code create, read and change `.dsgn` files: UI de
 
 It runs in Docker, works only on local files and needs no network.
 
-**Current state:** the server is complete, and so is the VS Code viewer in `dsgn-vscode/`, where you approve screens.
+To view designs, draw notes and approve screens yourself, use the [VS Code extension](../dsgn-vscode/README.md). For an overview of both, see the [main README](../README.md).
 
 ## Set up
 
@@ -45,7 +45,20 @@ You need Docker and `make`.
 
 4. Restart Claude Code in that project and approve the `dsgn` server when asked. `/mcp` should show it as connected.
 
-Try it: *"Create design/app.dsgn for a 1280x720 app and list its screens."*
+## Use
+
+Ask Claude in your own words. It picks the right tools:
+
+| You want | Say, for example |
+|---|---|
+| Start a design | *Create design/app.dsgn for a 1280x720 app and add a login screen.* |
+| Get a mockup | *Make a mockup for the login screen.* |
+| Add your own image | *I saved design/assets/login-1.png. Use it for the login screen.* |
+| Improve the mockup | *Make a new mockup for the login screen that fixes the open mockup notes.* |
+| See what is left | *Which screens have open notes?* |
+| Get the code | *Write the code for the login screen.* Claude does this only for an approved screen |
+
+In the VS Code extension, **Copy Claude Instruction** writes such a message for you, with the screen's status and open notes.
 
 ## Settings
 
@@ -84,7 +97,7 @@ Use the entry's name as `DSGN_IMAGE_FLOW`. Forge Assets, on this or another comp
 Set both variables where Claude Code starts, for example in `~/.bashrc`. Only the address changes when Forge moves:
 
 ```bash
-export FORGE_URL='http://192.168.0.217:8765/mcp'
+export FORGE_URL='http://<address of Forge>:8765/mcp'
 export FORGE_TOKEN='…'
 ```
 
@@ -136,3 +149,7 @@ make mcp-clean                      # remove the images
 - **"Unable to find image":** run `make mcp-build`.
 - **Permission denied on files:** the ids after `--user` must be yours. Run `make print-mcp-config` again.
 - **Anything else:** `/mcp` in Claude Code shows the server's error.
+
+## License
+
+[MIT](../LICENSE)

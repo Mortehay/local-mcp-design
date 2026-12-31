@@ -4,7 +4,9 @@
   "description": "View and edit .dsgn design files: screens, mockups and notes",
   "version": "0.1.0",
   "publisher": "dsgn",
+  "license": "MIT",
   "private": true,
+  "repository": { "type": "git", "url": "https://github.com/Mortehay/local-mcp-design.git", "directory": "dsgn-vscode" },
   "engines": { "vscode": "^1.100.0" },
   "categories": ["Visualization"],
   "main": "./dist/extension.js",
@@ -22,7 +24,7 @@
   "scripts": {
     "build": "tsc --noEmit && node esbuild.mjs",
     "test": "vitest run",
-    "package": "vsce package --no-dependencies --skip-license --allow-missing-repository --out dsgn-vscode.vsix"
+    "package": "vsce package --no-dependencies --baseContentUrl https://github.com/Mortehay/local-mcp-design/blob/main/dsgn-vscode --out dsgn-vscode.vsix"
   },
   "devDependencies": {
     "@types/node": "24.19.5",

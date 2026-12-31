@@ -2,11 +2,11 @@
 
 Shows `.dsgn` design files: the screens, their mockup images with the notes drawn on them, and the details Claude works from. Changes Claude makes appear at once.
 
-**Current state:** you can create designs and screens, edit them, write notes and approve. A board with all screens side by side is planned.
+It works without Claude too. To give Claude its design tools, set up the [dsgn server](../dsgn-mcp/README.md). For an overview of both, see the [main README](../README.md).
 
 ## Install
 
-In the dsgn repository, with Docker and `make`:
+You need VS Code 1.100 or newer. To build the extension you also need Docker and `make`. In the dsgn repository:
 
 ```bash
 make vscode-package
@@ -14,6 +14,20 @@ code --install-extension dsgn-vscode/dsgn-vscode.vsix
 ```
 
 Then open any `.dsgn` file. The menu at the top right of the editor, **Design** or **Text Editor**, switches between the viewer and the text. VS Code remembers the choice, so a file you opened as text before installing may need that switch once.
+
+**On another computer:** copy `dsgn-vscode.vsix` there and run the second command, or choose **Install from VSIX…** in the `…` menu of the Extensions panel. Docker isn't needed for this.
+
+**To update:** build and install again. The extension doesn't update itself.
+
+## First design
+
+1. Create an empty file such as `design/app.dsgn` and open it.
+2. Enter a name and the screen size, then add a screen.
+3. Save a mockup image in the same project and press **Choose a file…**.
+4. Press **Add note** and drag a box on the image.
+5. Press **Approve** when the screen looks right.
+
+To look around first, open [the example](../dsgn-mcp/example/example.dsgn).
 
 ## Use
 
@@ -43,6 +57,13 @@ A new image follows the same rules as with Claude's tools: the old one is kept w
 
 Images are shown only from the open folder.
 
+## If something doesn't work
+
+- **The file opens as text:** choose **Design** in the menu at the top right of the editor.
+- **An image isn't shown:** the message above it names the file. It must be inside the folder that is open in VS Code.
+- **Approve is greyed out:** the reason is written under the button. Usually it's `DSGN_APPROVAL` or a typing mistake in the project's `.env`. The settings are explained in the [server's guide](../dsgn-mcp/README.md#settings).
+- **"This design can't be shown":** the file has a mistake. The message says where, and **Open as text** lets you fix it.
+
 ## Develop
 
 ```bash
@@ -51,3 +72,7 @@ make vscode-test
 ```
 
 The file format comes from `../dsgn-mcp/src/core`, through the `@dsgn/core` alias in `tsconfig.json`, `esbuild.mjs` and `vitest.config.mts`.
+
+## License
+
+[MIT](LICENSE). Icons: [Codicons](https://github.com/microsoft/vscode-codicons) by Microsoft, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

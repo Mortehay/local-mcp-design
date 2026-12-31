@@ -1,0 +1,84 @@
+# dsgn
+
+Design app screens together with Claude Code, and keep the designs in your project's Git repository.
+
+A `.dsgn` file is JSON that describes your screens. Each screen has a mockup image, notes drawn on that image, a status, and the code file it belongs to. Claude reads and changes the file through an MCP server. You see and edit the same file in VS Code.
+
+![The viewer in VS Code: screens on the left, a mockup with note boxes in the middle, status and notes on the right](docs/viewer.png)
+
+## How it works
+
+1. You or Claude add a screen.
+2. Claude gets a mockup image from an image generator you have connected, or writes a prompt and you make the image yourself.
+3. You draw notes on the image. A **mockup note** is a change for the next image. A **code note** is a change for the code.
+4. You approve the screen.
+5. Claude writes the code, following the open code notes, and marks the screen as implemented.
+
+A new image never replaces the old one: earlier images are kept with their prompts and notes, and the screen has to be approved again.
+
+dsgn doesn't draw or generate anything itself. It isn't a replacement for Figma, and it has no cloud service or account.
+
+## Parts
+
+| Part | What it is | Guide |
+|---|---|---|
+| `dsgn-mcp` | The MCP server that gives Claude Code its design tools. Runs in Docker, without network access | [dsgn-mcp/README.md](dsgn-mcp/README.md) |
+| `dsgn-vscode` | The VS Code extension where you view designs, draw notes and approve | [dsgn-vscode/README.md](dsgn-vscode/README.md) |
+
+They share only the `.dsgn` file, so you can use either one alone.
+
+## Quick start
+
+You need Docker, `make`, VS Code 1.100 or newer, and Claude Code. Node.js isn't needed: everything is built in Docker.
+
+1. Build both parts and install the extension:
+
+   ```bash
+   git clone https://github.com/Mortehay/local-mcp-design.git
+   cd local-mcp-design
+   make mcp-build
+   make vscode-package
+   code --install-extension dsgn-vscode/dsgn-vscode.vsix
+   ```
+
+2. Print the connection, and put it in `.mcp.json` in the root of **your own project**:
+
+   ```bash
+   make print-mcp-config
+   ```
+
+3. If you have no image generator connected, add this line to `.env` in your project:
+
+   ```bash
+   DSGN_IMAGE_FLOW=manual
+   ```
+
+4. Start Claude Code in your project, approve the `dsgn` server, and ask:
+
+   > Create design/app.dsgn for a 1280x720 app, add a login screen and write a prompt for its mockup.
+
+5. Open `design/app.dsgn` in VS Code.
+
+The [server guide](dsgn-mcp/README.md) explains how to connect an image generator and choose who may approve screens.
+
+## Commands
+
+Run `make` to list them all.
+
+| Command | Does |
+|---|---|
+| `make build` | Builds the server image and the extension |
+| `make test` | Runs all tests |
+| `make mcp-build` | Builds the server image, `dsgn-mcp:latest` |
+| `make vscode-package` | Makes `dsgn-vscode/dsgn-vscode.vsix`, ready to install |
+| `make print-mcp-config` | Prints the `.mcp.json` for your user |
+
+## State of the project
+
+This is an early version, 0.1.0, and the file format may still change. It has been tested on Linux only.
+
+Planned: linking screens to frames in Pencil's `.pen` files, and a board that shows all screens side by side. The specification and tickets are in [.ai/](.ai/).
+
+## License
+
+[MIT](LICENSE). The extension also contains icons from [Codicons](https://github.com/microsoft/vscode-codicons) by Microsoft, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

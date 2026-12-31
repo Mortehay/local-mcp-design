@@ -1,7 +1,7 @@
 # dsgn v1: design files, MCP server and VS Code viewer
 stage: build
 updated: 2026-12-31
-ticket: none
+ticket: 07, in progress
 decided:
 - Scope is the user's master prompt (dsgn-mcp, dsgn-vscode, root Makefile), changed by the lines below
 - Everything builds, tests and packages in Docker; no Node on the host
@@ -24,4 +24,4 @@ decided:
 open:
 - Owner still has to approve dsgn once through a project's own .mcp.json; tested so far by passing the same config to Claude Code directly
 done: tickets 01 to 05 committed, and 06 too; nothing reviewed by anyone else; grilling; Forge examined and tried with 4 garage images: layout good, spelling unreliable at both sizes; spec in .ai/specs/dsgn-v1/spec.md; nine tickets in .ai/tickets/; project-context, domain, tech-stack and DESIGN filled in
-next: ticket 07, the garage trial, .ai/tickets/07*; ask before changing the game project or creating a Forge concept
+next: owner sets FORGE_URL and FORGE_TOKEN, installs the viewer and runs the garage trial in a chat in auto-orbit-service-game (.mcp.json, .env, .ai/design/garage.dsgn are in place, no new Forge concept); then check the results against ticket 07
