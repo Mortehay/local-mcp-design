@@ -2,21 +2,40 @@
   "name": "dsgn-vscode",
   "displayName": "dsgn",
   "description": "View and edit .dsgn design files: screens, mockups and notes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "dsgn",
   "license": "MIT",
   "private": true,
-  "repository": { "type": "git", "url": "https://github.com/Mortehay/local-mcp-design.git", "directory": "dsgn-vscode" },
-  "engines": { "vscode": "^1.100.0" },
-  "categories": ["Visualization"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mortehay/local-mcp-design.git",
+    "directory": "dsgn-vscode"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
   "main": "./dist/extension.js",
   "contributes": {
-    "languages": [{ "id": "json", "extensions": [".dsgn"] }],
+    "languages": [
+      {
+        "id": "json",
+        "extensions": [
+          ".dsgn"
+        ]
+      }
+    ],
     "customEditors": [
       {
         "viewType": "dsgn.design",
         "displayName": "Design",
-        "selector": [{ "filenamePattern": "*.dsgn" }],
+        "selector": [
+          {
+            "filenamePattern": "*.dsgn"
+          }
+        ],
         "priority": "default"
       }
     ]
@@ -41,5 +60,7 @@
     "vitest": "5.1.2",
     "zod": "4.6.7"
   },
-  "overrides": { "minimatch": ">=11.0.8" }
+  "overrides": {
+    "minimatch": ">=11.0.8"
+  }
 }

@@ -5,7 +5,7 @@ NODE    := docker run --rm --user $(USER_ID) -e HOME=/tmp -v "$(CURDIR):/repo" -
 MODULES := dsgn-vscode/node_modules/.package-lock.json
 
 .DEFAULT_GOAL := help
-.PHONY: help build test mcp-build mcp-test mcp-dev mcp-clean print-mcp-config vscode-install vscode-build vscode-test vscode-package
+.PHONY: help build test mcp-build mcp-test mcp-dev mcp-clean print-mcp-config vscode-install vscode-build vscode-test vscode-version vscode-package
 
 help: ## List these commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -42,6 +42,10 @@ vscode-build: $(MODULES) ## Check types and build the viewer
 
 vscode-test: $(MODULES) ## Run the viewer's tests
 	$(NODE) npm test
+
+PART ?= patch
+vscode-version: ## Raise the viewer's version: PART=patch, minor or major
+	$(NODE) npm version $(PART) --no-git-tag-version
 
 vscode-package: vscode-build ## Make dsgn-vscode/dsgn-vscode.vsix, ready to install in VS Code
 	$(NODE) npm run package

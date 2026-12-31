@@ -17,7 +17,7 @@ Then open any `.dsgn` file. The menu at the top right of the editor, **Design** 
 
 **On another computer:** copy `dsgn-vscode.vsix` there and run the second command, or choose **Install from VSIX…** in the `…` menu of the Extensions panel. Docker isn't needed for this.
 
-**To update:** build and install again. The extension doesn't update itself.
+**To update:** build and install again, then reload VS Code. The extension doesn't update itself. To see which version you have, open **dsgn** in the Extensions panel or run `code --list-extensions --show-versions`. What changed is in the [changelog](CHANGELOG.md).
 
 ## First design
 
@@ -72,6 +72,13 @@ Images are shown only from the open folder.
 ```bash
 make vscode-build
 make vscode-test
+```
+
+For a new version, raise the number, describe the change in `CHANGELOG.md` and build the package:
+
+```bash
+make vscode-version PART=minor   # patch for fixes, minor for new features
+make vscode-package
 ```
 
 The file format comes from `../dsgn-mcp/src/core`, through the `@dsgn/core` alias in `tsconfig.json`, `esbuild.mjs` and `vitest.config.mts`.
