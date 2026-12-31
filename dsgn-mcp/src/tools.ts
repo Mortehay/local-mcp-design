@@ -76,7 +76,7 @@ export function createServer(project: Project): McpServer {
   server.registerTool("get_screen", {
     title: "Get a screen",
     description:
-      "Everything about one screen, with its notes. mockup gives the image's path relative to the project, its size in pixels and whether it exists. " +
+      "Everything about one screen, with its notes. mockup gives the image's path relative to the project, its size in pixels and whether it exists. penFrame is the Pencil frame it was exported from, if any. " +
       "Note boxes are in the pixels of the image they were drawn on (mockupId), or of the viewport when there was no image.",
     inputSchema: z.strictObject({ file, screenId }),
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -87,6 +87,7 @@ export function createServer(project: Project): McpServer {
       viewport: design.viewport,
       screen,
       mockup: screen.mockupPath ? await project.mockup(file, screen.mockupPath) : null,
+      ...(screen.pen ? { penFrame: await project.penFrame(file, screen.pen) } : {}),
     };
   }));
 
@@ -99,6 +100,7 @@ export function createServer(project: Project): McpServer {
     const { design } = await project.change(file, async (design) => {
       const changed = addScreen(design, screen);
       if (screen.mockupPath) await project.mockupSize(file, screen.mockupPath);
+      if (screen.pen) await project.checkPenFrame(file, screen.pen);
       return { design: changed };
     });
     return { screen: findScreen(design, screen.id) };
@@ -107,8 +109,8 @@ export function createServer(project: Project): McpServer {
   server.registerTool("update_screen", {
     title: "Change a screen",
     description:
-      "Change a screen's title, prompt, generator, mockupPath or codeTarget. Fields left out stay as they are; null clears prompt, generator or codeTarget. " +
-      "For a new image, save it under a new filename and send mockupPath together with the prompt and generator that made it: " +
+      "Change a screen's title, prompt, generator, mockupPath, pen or codeTarget. Fields left out stay as they are; null clears prompt, generator, pen or codeTarget. " +
+      "For a new image, save it under a new filename and send mockupPath together with the prompt and generator that made it, or the Pencil frame (pen) it was exported from: " +
       "the earlier image is kept in previousMockups, open notes stay open, and the screen becomes a draft.",
     inputSchema: z.strictObject({ file, screenId, patch: ScreenPatch }),
     annotations: { destructiveHint: false, openWorldHint: false },
@@ -116,6 +118,7 @@ export function createServer(project: Project): McpServer {
     const { design } = await project.change(file, async (design) => {
       const mockupPath = newMockupPath(findScreen(design, screenId), patch);
       if (mockupPath) await project.mockupSize(file, mockupPath);
+      if (patch.pen) await project.checkPenFrame(file, patch.pen);
       return { design: updateScreen(design, screenId, patch) };
     });
     return { screen: findScreen(design, screenId) };

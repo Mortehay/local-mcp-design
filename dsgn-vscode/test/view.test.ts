@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { parseSettings } from "@dsgn/core/settings";
 import { viewOf } from "../src/view";
 
-const around = (env = "") => ({ findImage: async (path: string) => ({ path, src: `webview:${path}` }), settings: async () => parseSettings(env) });
+const around = (env = "") => ({ findImage: async (path: string) => ({ path, src: `webview:${path}` }), findFrame: async ({ file, frame }: { file: string; frame: string }) => ({ path: file, frame, name: `Frame ${frame}` }), settings: async () => parseSettings(env) });
 const example = () => readFile(new URL("../../dsgn-mcp/example/example.dsgn", import.meta.url), "utf8");
 
 it("gives the webview each screen with its open notes and image", async () => {
@@ -32,4 +32,15 @@ it.each([
   ["DSGN_APROVAL=human", { allowed: false, reason: expect.stringMatching(/DSGN_APROVAL is not a setting/) }],
 ])("tells whether the owner may approve with %j", async (env, approval) => {
   expect(await viewOf(await example(), around(env))).toMatchObject({ kind: "design", approval });
+});
+
+it("finds the Pencil frame of each image", async () => {
+  const pen = (frame: string) => ({ file: "./app.pen", frame });
+  const screens = [
+    { id: "garage", title: "Garage", mockupId: "mock-3", mockupPath: "c.png", pen: pen("c"), previousMockups: [{ id: "mock-1", mockupPath: "a.png", pen: pen("a") }, { id: "mock-2", mockupPath: "b.png" }] },
+    { id: "shop", title: "Shop", pen: pen("s") },
+  ];
+  const text = JSON.stringify({ version: "0.1.0", name: "App", viewport: { width: 1, height: 1 }, screens });
+  const found = (frame: string) => ({ path: "./app.pen", frame, name: `Frame ${frame}` });
+  expect(await viewOf(text, around())).toMatchObject({ screens: [{ penFrames: { "mock-3": found("c"), "mock-1": found("a") } }, { penFrames: { "": found("s") } }] });
 });

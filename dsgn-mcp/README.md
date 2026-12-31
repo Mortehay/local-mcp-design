@@ -56,6 +56,7 @@ Ask Claude in your own words. It picks the right tools:
 | Add your own image | *I saved design/assets/login-1.png. Use it for the login screen.* |
 | Improve the mockup | *Make a new mockup for the login screen that fixes the open mockup notes.* |
 | See what is left | *Which screens have open notes?* |
+| Use a Pencil drawing | *Use the frame "Login" from design/app.pen as the mockup for the login screen.* |
 | Get the code | *Write the code for the login screen.* Claude does this only for an approved screen |
 
 In the VS Code extension, **Copy Claude Instruction** writes such a message for you, with the screen's status and open notes.
@@ -151,6 +152,32 @@ Claude then writes the prompt, starts the job in Forge, waits for it, saves the 
 | `403` | Forge doesn't allow this computer's address. Add it in Forge's Admin tab |
 | No connection, or a timeout | Check the address, that Forge is running, and its firewall |
 
+## Use screens drawn in Pencil
+
+If a screen is already drawn in a `.pen` file of [Pencil](https://docs.pencil.dev), Claude can export that frame and use it as the mockup. The labels are then spelled exactly as in the drawing. dsgn remembers the file and the frame, so Claude can export it again when the drawing changes. dsgn never changes or draws `.pen` files.
+
+1. Keep the `.pen` file inside your project.
+
+2. Install Pencil's VS Code extension (`highagency.pencildev`) or its desktop app, and log in. Either one adds a connection named `pencil` to Claude Code. Restart Claude Code; `/mcp` should show it as connected.
+
+3. Keep Pencil running, which for the extension means having a `.pen` file open in VS Code, and ask, for example:
+
+   > Use the frame "Garage / One place" from design/app.pen as the mockup for the garage screen.
+
+Claude finds the frame's id, exports it to a new image and adds it to the screen.
+
+**Without VS Code or the app,** Pencil's [command line](https://docs.pencil.dev/for-developers/pen-cli) does the same. It needs Node.js 22.19 or newer and a login:
+
+```bash
+npm install -g @pen.dev/cli
+pen login
+pen --in design/app.pen --export design/assets/garage-1.png --export-node <frame id>
+```
+
+You can also export the frame by hand in Pencil and tell Claude where the image is.
+
+A new export is a new mockup: the earlier image keeps its own frame and notes, and the screen becomes a draft again.
+
 ## Other generators
 
 Any generator with an MCP server, for example for Gemini, gets its own entry in `.mcp.json`, following its own guide. Set `DSGN_IMAGE_FLOW` to the name of that entry.
@@ -168,7 +195,7 @@ Paths are relative to the project. Only `.dsgn` files inside it can be opened.
 | `list_screens` | Id, title, status, mockup and open notes of every screen |
 | `get_screen` | One screen with all its notes, and its image's path and size |
 | `create_screen` | Adds a draft screen |
-| `update_screen` | Changes title, prompt, generator, image or code target |
+| `update_screen` | Changes title, prompt, generator, image, Pencil frame or code target |
 | `add_annotation` | Adds a note with a box to the current image |
 | `resolve_annotation` | Resolves or reopens a note |
 | `set_status` | Sets draft, approved or implemented, in that order |
@@ -182,6 +209,7 @@ See [example/example.dsgn](example/example.dsgn). Rules worth knowing:
 
 - Unknown fields are refused, so typing mistakes don't go unnoticed.
 - `mockupPath` is relative to the `.dsgn` file.
+- `pen` is optional: the `.pen` file, relative to the `.dsgn` file, and the id of the frame that the image was exported from.
 - Note boxes are in the image's own pixels, or in viewport pixels when there is no image.
 - While a file is being changed, a hidden `.name.dsgn.lock` file sits next to it. One left behind by a crash is cleaned up at the next change.
 - `kind` is `code` for a change in the code, or `mockup` for a change in the next image.

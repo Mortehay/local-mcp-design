@@ -14,7 +14,14 @@ const text = z.string().trim().min(1, "must not be empty");
 const side = z.number().int().positive();
 
 /** Relative to the .dsgn file. Whether it stays inside the project is checked when the file is opened. */
-export const MockupPath = text.refine((p) => !/^(?:[/\\]|[a-z][a-z0-9+.-]*:)/i.test(p), "must be a path relative to the .dsgn file, like ./assets/garage-main.png");
+const relativePath = (example: string) => text.refine((p) => !/^(?:[/\\]|[a-z][a-z0-9+.-]*:)/i.test(p), `must be a path relative to the .dsgn file, like ${example}`);
+export const MockupPath = relativePath("./assets/garage-main.png");
+
+/** The frame of a Pencil file that an image was exported from. */
+export const PenFrame = z.strictObject({
+  file: relativePath("./app.pen").refine((p) => /\.pen$/i.test(p), "must be a .pen file"),
+  frame: text,
+});
 
 export const Viewport = z.strictObject({ width: side, height: side });
 export const Box = z.strictObject({
@@ -42,6 +49,7 @@ export const PreviousMockup = z.strictObject({
   mockupPath: MockupPath,
   prompt: z.string().optional(),
   generator: text.optional(),
+  pen: PenFrame.optional(),
 });
 
 export const CodeTarget = z.strictObject({
@@ -59,6 +67,7 @@ export const Screen = z
     mockupPath: MockupPath.optional(),
     prompt: z.string().optional(),
     generator: text.optional(),
+    pen: PenFrame.optional(),
     previousMockups: z.array(PreviousMockup).default([]),
     annotations: z.array(Annotation).default([]),
     codeTarget: CodeTarget.optional(),
@@ -94,6 +103,7 @@ export type Box = z.infer<typeof Box>;
 export type NoteKind = z.infer<typeof NoteKind>;
 export type Author = z.infer<typeof Author>;
 export type Status = z.infer<typeof Status>;
+export type PenFrame = z.infer<typeof PenFrame>;
 export type Screen = z.infer<typeof Screen>;
 export type Design = z.infer<typeof Design>;
 export type Viewport = z.infer<typeof Viewport>;

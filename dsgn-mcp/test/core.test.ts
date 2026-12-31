@@ -35,6 +35,8 @@ describe("the file format", () => {
     ["an approved draft", design(screen({ approvedBy: "llm" })), /can't have approvedBy/],
     ["an absolute mockup path", design(screen({ mockupId: "mock-1", mockupPath: "/etc/a.png" })), /relative to the \.dsgn file/],
     ["a web address as mockup", design(screen({ mockupId: "mock-1", mockupPath: "https://example.com/a.png" })), /relative to the \.dsgn file/],
+    ["a Pencil link to another kind of file", design(screen({ pen: { file: "app.json", frame: "a1" } })), /must be a \.pen file/],
+    ["an absolute Pencil path", design(screen({ pen: { file: "/etc/app.pen", frame: "a1" } })), /relative to the \.dsgn file/],
     ["another version", design().replace("0.1.0", "9.0.0"), /version/],
   ])("refuses %s", (_, text, message) => {
     expect(() => parseDesign(text)).toThrow(message);
@@ -164,5 +166,57 @@ describe("files in a project", () => {
     expect(await project.mockup("app.dsgn", "gone.png")).toMatchObject({ exists: false, problem: expect.any(String) });
     expect(await project.mockup("app.dsgn", "bad.png")).toMatchObject({ exists: true, problem: expect.any(String) });
     expect(await project.mockup("app.dsgn", "../project-other/a.png")).toMatchObject({ exists: false, problem: expect.stringMatching(/outside/) });
+  });
+
+  describe("Pencil frames", () => {
+    const pages = (...frames: object[]) => JSON.stringify({ version: "2.28", children: [{ type: "page", id: "p1", name: "Screens", children: frames }] });
+    const frames = [
+      { type: "frame", id: "a1", name: "Garage / One place", children: [{ type: "text", id: "t1", name: "Garage title" }] },
+      { type: "frame", id: "b2", name: "Garage / Two cars" },
+      { type: "frame", id: "c3" },
+    ];
+    const write = (text: string, name = "app.pen") => fs.writeFile(path.join(root, name), text);
+    const problem = async (frame: string, file = "./app.pen") => (await project.penFrame("app.dsgn", { file, frame })).problem;
+
+    it("finds a frame and its name at any depth", async () => {
+      await write(pages(...frames));
+      expect(await project.penFrame("app.dsgn", { file: "./app.pen", frame: "a1" })).toEqual({ path: "app.pen", frame: "a1", name: "Garage / One place" });
+      expect(await project.penFrame("ui/app.dsgn", { file: "../app.pen", frame: "c3" })).toEqual({ path: "app.pen", frame: "c3" });
+      expect(await problem("t1")).toBeUndefined();
+    });
+
+    it("lists the ids when it gets a name", async () => {
+      await write(pages(...frames));
+      expect(await problem("garage")).toBe('There is no frame with the id "garage" in app.pen. Frames with that in their name: a1 (Garage / One place), b2 (Garage / Two cars).');
+      expect(await problem("shop")).toMatch(/Its frames: a1 .*, c3\.$/);
+      await write(pages(...Array.from({ length: 30 }, (_, i) => ({ type: "frame", id: `f${i}` }))));
+      expect(await problem("shop")).toMatch(/f9 and 20 more\.$/);
+    });
+
+    it("notices that the file changed", async () => {
+      await write(pages(...frames));
+      expect(await problem("a1")).toBeUndefined();
+      await write(pages({ type: "frame", id: "new1" }));
+      expect(await problem("a1")).toMatch(/Its frames: new1/);
+    });
+
+    it("reports a file that is missing, outside, broken or not a Pencil file", async () => {
+      expect(await problem("a1")).toBe("There is no file app.pen.");
+      expect(await problem("a1", "../project-other/app.pen")).toMatch(/outside the project/);
+      await fs.writeFile(path.join(root, "secret.txt"), "{}");
+      await fs.symlink(path.join(root, "secret.txt"), path.join(root, "link.pen"));
+      expect(await problem("a1", "link.pen")).toMatch(/not a \.pen file/);
+      for (const text of ["", "{", "[]", "null", '{"children":{}}']) {
+        await write(text, "bad.pen");
+        expect(await problem("a1", "bad.pen")).toBe("bad.pen can't be read as a Pencil file.");
+      }
+      await write('{"children":[null,1,{"id":7,"children":[{"id":"x"}]}]}', "odd.pen");
+      expect(await problem("x", "odd.pen")).toBeUndefined();
+    });
+
+    it("copes with very deep nesting", async () => {
+      await write(`{"children":[${'{"id":"x","children":['.repeat(5000)}{"id":"deep"}${"]}".repeat(5000)}]}`);
+      expect(await problem("deep")).toBeUndefined();
+    });
   });
 });

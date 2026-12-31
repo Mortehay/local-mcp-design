@@ -31,7 +31,7 @@ Everything builds, tests and packages in Docker. The host needs only Docker, Mak
 - Generating images inside dsgn. It holds no generator address, key or token.
 - Building or shipping a Gemini or OpenAI connection. If the owner adds such an MCP server to `.mcp.json`, Claude can use it.
 - Changes to the Forge Assets code.
-- Drawing `.pen` files. Linking a screen to a frame in one is planned after the trial, in ticket 08.
+- Drawing or changing `.pen` files. A screen can only be linked to a frame in one.
 
 ## User Stories
 
@@ -99,6 +99,7 @@ UTF-8 JSON, 2-space indent, newline at the end. Unknown fields are refused.
 | `mockupPath` | Relative to the `.dsgn` file, inside the project. Absent until there is an image |
 | `mockupId` | Set together with `mockupPath`, unique in the screen |
 | `prompt` | May exist before the image does |
+| `pen` | Optional `{ file, frame }`: the `.pen` file, relative to the `.dsgn` file, and the id of the frame the image was exported from. Checked when it is set |
 | `generator` | Optional free text, such as `forge`, `gemini`, `chatgpt` |
 | `previousMockups` | Oldest first; empty by default |
 | annotation `kind` | `code` (default) or `mockup` |
@@ -112,7 +113,7 @@ The original draft had no `approvedBy`, `mockupId`, `generator`, `previousMockup
 
 One core function does this for both the server and the viewer. When `mockupPath` changes:
 
-1. The current image, prompt and generator move to `previousMockups`.
+1. The current image, prompt, generator and Pencil frame move to `previousMockups`.
 2. The new image gets a new `mockupId`.
 3. The status returns to `draft` and `approvedBy` is removed.
 4. Existing notes keep their old `mockupId`. Open ones still count as open.
@@ -260,7 +261,7 @@ Three panes, using VS Code theme colours. Visual rules are in `.ai/DESIGN.md`.
 - **Left**: screens with status and open note count, and **New Screen**.
 - **All screens**, at the top of the list, shows the board: every screen with its image, title, status and open note count, in file order. All are drawn as wide as the viewport, so they can be compared. It only shows and opens screens; nothing is moved or drawn there.
 - **Centre**: the image with zoom and pan, and note boxes. **Add note**, then dragging, draws a box and asks for the note and its kind. Without it, dragging moves the image. Earlier images can be selected; they show their own notes and are read-only.
-- **Right**: title, status, mockup path, prompt, generator and code target; the note list with resolve, edit and delete; **Copy Claude Instruction**.
+- **Right**: title, status, mockup path, prompt, generator and code target; the note list with resolve, edit and delete; **Copy Claude Instruction**. For an image from Pencil, also the `.pen` file and frame.
 
 Behaviour:
 

@@ -54,6 +54,8 @@ Blue solid boxes are code notes: changes for the code. Orange dashed boxes are m
 
 Every change is saved at once, also undo and redo. If Claude changes the file while you write, your text stays; if the image was replaced, you are asked to draw the box again. A note on an earlier image can be edited, but its box can't be moved.
 
+For an image exported from Pencil, the details also show the `.pen` file and the frame. Claude sets that link; see [the server's guide](../dsgn-mcp/README.md#use-screens-drawn-in-pencil).
+
 A new image follows the same rules as with Claude's tools: the old one is kept with its prompt and notes, and the screen becomes a draft again. If the image changes just before you press **Approve**, the approval is refused until you have seen the new one.
 
 Images are shown only from the open folder.

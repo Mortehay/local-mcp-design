@@ -1,4 +1,5 @@
 import type { ScreenPatch } from "@dsgn/core/changes";
+import type { FoundFrame } from "@dsgn/core/files";
 import type { Annotation, Status as ScreenStatus } from "@dsgn/core/schema";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Approval, Edit, ScreenView } from "../messages";
@@ -58,6 +59,7 @@ export function Details({ screen, shown, approval, selectedNote, onSelectNote, i
   const update = (patch: ScreenPatch) => onEdit({ type: "updateScreen", screenId: screen.id, patch });
   const field = { onLateProblem };
   const earlier = shown.isEarlier ? screen.previousMockups.find((m) => m.id === shown.id) : undefined;
+  const penFrame = screen.penFrames[shown.id ?? ""];
   return (
     <aside className="details-pane" ref={pane} aria-label="Details">
       <header>
@@ -76,6 +78,7 @@ export function Details({ screen, shown, approval, selectedNote, onSelectNote, i
           <dl>
             <Fact name="File" isCode>{earlier.mockupPath}</Fact>
             <Fact name="Made with">{earlier.generator}</Fact>
+            <DrawnIn frame={penFrame} />
             <Fact name="Prompt">{earlier.prompt}</Fact>
           </dl>
         ) : (
@@ -86,6 +89,7 @@ export function Details({ screen, shown, approval, selectedNote, onSelectNote, i
               onSave={async (mockupPath) => (mockupPath ? update({ mockupPath }) : "An image can be replaced but not removed.")}
             />
             <ChooseImage screenId={screen.id} />
+            {penFrame && <dl><DrawnIn frame={penFrame} /></dl>}
             <Field {...field} label="Made with" value={screen.generator ?? ""} onSave={(generator) => update({ generator: generator || null })} />
             <Field {...field} label="Prompt" isLong value={screen.prompt ?? ""} onSave={(prompt) => update({ prompt: prompt || null })} />
           </>
@@ -99,6 +103,18 @@ export function Details({ screen, shown, approval, selectedNote, onSelectNote, i
         <dl><Fact name="Id" isCode>{screen.id}</Fact></dl>
       </section>
     </aside>
+  );
+}
+
+function DrawnIn({ frame: found }: { frame: FoundFrame | undefined }) {
+  if (!found) return null;
+  const { path, frame, name, problem } = found;
+  return (
+    <>
+      <Fact name="Pencil file" isCode>{path}</Fact>
+      <Fact name="Pencil frame">{name ? `${name} (${frame})` : frame}</Fact>
+      {problem && <dd><Problem text={problem} /></dd>}
+    </>
   );
 }
 

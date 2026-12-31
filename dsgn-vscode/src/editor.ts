@@ -10,7 +10,7 @@ import type { ProjectFacts } from "./edits";
 import { instructionFor } from "./instruction";
 import type { EditResult, FromWebview, Request, ToWebview } from "./messages";
 import { type OpenFile, saveEdit } from "./save";
-import { viewOf } from "./view";
+import { type Surroundings, viewOf } from "./view";
 
 export class DesignEditor implements vscode.CustomTextEditorProvider {
   static readonly viewType = "dsgn.design";
@@ -29,7 +29,7 @@ export class DesignEditor implements vscode.CustomTextEditorProvider {
     let latest = 0;
     const refresh = async () => {
       const mine = ++latest;
-      const view = await viewOf(document.getText(), { settings: project.settings, findImage: (mockupPath) => findImage(root, document.uri, mockupPath, webview) });
+      const view = await viewOf(document.getText(), { settings: project.settings, findFrame: project.findFrame, findImage: (mockupPath) => findImage(root, document.uri, mockupPath, webview) });
       if (mine === latest) await webview.postMessage({ type: "view", view } satisfies ToWebview);
     };
 
@@ -56,7 +56,7 @@ export class DesignEditor implements vscode.CustomTextEditorProvider {
       await webview.postMessage({ type: "edited", request, result } satisfies ToWebview);
     };
 
-    const images = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.{png,jpg,jpeg,webp,gif,avif}"));
+    const images = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.{png,jpg,jpeg,webp,gif,avif,pen}"));
     const env = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, ".env"));
     const listeners = [
       env,
@@ -89,13 +89,14 @@ export class DesignEditor implements vscode.CustomTextEditorProvider {
 }
 
 /** Uses the server's own code, so both follow the same rules. */
-function projectFacts(root: vscode.Uri, file: string): ProjectFacts {
+function projectFacts(root: vscode.Uri, file: string): ProjectFacts & Pick<Surroundings, "findFrame"> {
   const open = () => {
     if (root.scheme !== "file") throw new DesignError("This works only in a folder on this computer.");
     return Project.open(root.fsPath);
   };
   return {
     settings: async () => (await open()).settings(),
+    findFrame: async (pen) => (root.scheme === "file" ? (await open()).penFrame(file, pen) : { path: pen.file, frame: pen.frame }),
     checkMockup: async (mockupPath) => (await open()).mockupSize(file, mockupPath),
   };
 }

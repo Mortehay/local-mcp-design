@@ -189,3 +189,18 @@ it("refuses to approve while a setting is wrong, and never shows other values", 
   expect((await onDisk()).screens[0].status).toBe("draft");
   expect((await status("draft")).isError).toBe(false);
 });
+
+it("links a screen to the Pencil frame its image was exported from", async () => {
+  await secondImage();
+  const pen = (frame: string) => ({ file: "./app.pen", frame });
+  await fs.writeFile(path.join(root, "design/app.pen"), JSON.stringify({ children: [{ type: "page", id: "p1", children: [{ type: "frame", id: "Ab1", name: "Garage" }] }] }));
+  const before = await onDisk();
+  expect(await call("update_screen", { ...example, patch: { mockupPath: "./assets/garage-main-2.webp", pen: pen("garage") } })).toMatchObject({ isError: true, text: expect.stringMatching(/Ab1 \(Garage\)/) });
+  expect(await call("create_screen", { file: example.file, screen: { id: "shop", title: "Shop", pen: { file: "./gone.pen", frame: "x" } } })).toMatchObject({ isError: true, text: "There is no file design/gone.pen." });
+  expect(await onDisk()).toEqual(before);
+
+  await call("update_screen", { ...example, patch: { mockupPath: "./assets/garage-main-2.webp", generator: "pencil", pen: pen("Ab1") } });
+  const { screen, penFrame } = (await call("get_screen", example)).data();
+  expect(screen).toMatchObject({ mockupId: "mock-2", status: "draft", pen: pen("Ab1") });
+  expect(penFrame).toEqual({ path: "design/app.pen", frame: "Ab1", name: "Garage" });
+});

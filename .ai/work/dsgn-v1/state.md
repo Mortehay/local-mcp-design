@@ -20,8 +20,8 @@ decided:
 - New mockup resets to draft; file records who approved; viewer uses VS Code theme colours; first trial in auto-orbit-service-game
 - Forge's expand_prompt and imagine are not used for screens: they forbid writing in the picture
 - Notes are drawn with an Add note button; plain dragging moves the image
-- .pen files are linked, not drawn: ticket 08, after the trial; a board with all screens is ticket 09
+- .pen files are linked, not drawn: a screen stores the file and frame id, and Claude exports through Pencil's MCP server, or `pen` (@pen.dev/cli) without it; a board with all screens is ticket 09
 open:
 - Owner still has to approve dsgn once through a project's own .mcp.json; tested so far by passing the same config to Claude Code directly
-done: tickets 01 to 05 06 and 09 committed; nothing reviewed by anyone else; grilling; Forge examined and tried with 4 garage images: layout good, spelling unreliable at both sizes; spec in .ai/specs/dsgn-v1/spec.md; nine tickets in .ai/tickets/; project-context, domain, tech-stack and DESIGN filled in
-next: owner sets FORGE_URL and FORGE_TOKEN, installs the viewer and runs the garage trial in a chat in auto-orbit-service-game (.mcp.json, .env, .ai/design/garage.dsgn are in place, no new Forge concept); then check the results against ticket 07
+done: tickets 01 to 05 06, 08 and 09 committed; nothing reviewed by anyone else; grilling; Forge examined and tried with 4 garage images: layout good, spelling unreliable at both sizes; spec in .ai/specs/dsgn-v1/spec.md; nine tickets in .ai/tickets/; project-context, domain, tech-stack and DESIGN filled in
+next: ticket 07, the garage trial in auto-orbit-service-game (.mcp.json, .env, .ai/design/garage.dsgn are in place). It can start with a frame of forge-and-fender.pen, without Forge; the Forge part needs FORGE_URL and FORGE_TOKEN from the owner

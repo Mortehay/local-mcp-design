@@ -1,7 +1,7 @@
 import path from "node:path";
 import { z } from "zod";
 import { DesignError, findScreen } from "./design.js";
-import { Annotation, Author, Box, CodeTarget, type Design, MockupPath, NoteKind, Screen, ScreenId, Status } from "./schema.js";
+import { Annotation, Author, Box, CodeTarget, type Design, MockupPath, NoteKind, PenFrame, Screen, ScreenId, Status } from "./schema.js";
 import { mayApprove, type Settings } from "./settings.js";
 
 /** Every change returns a new design and leaves the one it was given alone. */
@@ -12,6 +12,7 @@ export const NewScreen = z.strictObject({
   prompt: Screen.shape.prompt.describe("Prompt that made the image, or will make it"),
   generator: Screen.shape.generator.describe("What made the image, like forge or gemini"),
   mockupPath: MockupPath.optional().describe("An existing image, relative to the .dsgn file. Leave out when there is no image yet"),
+  pen: PenFrame.optional().describe("The Pencil frame the image comes from: file relative to the .dsgn file, frame is its id"),
   codeTarget: CodeTarget.optional(),
 });
 export type NewScreen = z.infer<typeof NewScreen>;
@@ -22,6 +23,7 @@ export const ScreenPatch = z
     prompt: z.string().nullable().optional().describe("With a new mockupPath: the prompt that made that image. Alone: corrects the current prompt"),
     generator: Screen.shape.generator.unwrap().nullable().optional().describe("What made the image, like forge or gemini"),
     mockupPath: MockupPath.optional().describe("A new image, relative to the .dsgn file. The current one moves to previousMockups and the screen becomes a draft"),
+    pen: PenFrame.nullable().optional().describe("With a new mockupPath: the Pencil frame that image was exported from. Alone: corrects the current link. file is relative to the .dsgn file, frame is the frame's id"),
     codeTarget: z
       .strictObject({ component: z.string().nullable().optional(), layoutNotes: z.string().nullable().optional() })
       .nullable()
@@ -48,7 +50,7 @@ function replaceScreen(design: Design, screen: Screen): Design {
 export function addScreen(design: Design, { mockupPath, ...fields }: NewScreen): Design {
   if (design.screens.some((s) => s.id === fields.id)) throw new DesignError(`There is already a screen "${fields.id}".`);
   const screen: Screen = { ...fields, status: "draft", previousMockups: [], annotations: [] };
-  return { ...design, screens: [...design.screens, mockupPath ? replaceMockup(screen, { mockupPath, prompt: fields.prompt, generator: fields.generator }) : screen] };
+  return { ...design, screens: [...design.screens, mockupPath ? replaceMockup(screen, { mockupPath, prompt: fields.prompt, generator: fields.generator, pen: fields.pen }) : screen] };
 }
 
 function nextMockupId({ mockupId, previousMockups }: Screen): string {
@@ -56,10 +58,10 @@ function nextMockupId({ mockupId, previousMockups }: Screen): string {
   return `mock-${Math.max(...numbers) + 1}`;
 }
 
-/** Keeps the current image with its own prompt and generator, and makes the screen a draft again. */
-export function replaceMockup(screen: Screen, next: { mockupPath: string; prompt?: string; generator?: string }): Screen {
-  const { approvedBy: _, mockupId, mockupPath, prompt, generator, ...rest } = screen;
-  const previousMockups = mockupId && mockupPath ? [...screen.previousMockups, { id: mockupId, mockupPath, prompt, generator }] : screen.previousMockups;
+/** Keeps the current image with its own prompt, generator and Pencil frame, and makes the screen a draft again. */
+export function replaceMockup(screen: Screen, next: { mockupPath: string; prompt?: string; generator?: string; pen?: PenFrame }): Screen {
+  const { approvedBy: _, mockupId, mockupPath, prompt, generator, pen, ...rest } = screen;
+  const previousMockups = mockupId && mockupPath ? [...screen.previousMockups, { id: mockupId, mockupPath, prompt, generator, pen }] : screen.previousMockups;
   return { ...rest, status: "draft", mockupId: nextMockupId(screen), ...next, previousMockups };
 }
 
@@ -76,7 +78,7 @@ export function updateScreen(design: Design, screenId: string, patch: ScreenPatc
   let screen = findScreen(design, screenId);
   const mockupPath = newMockupPath(screen, patch);
   if (mockupPath) {
-    const planned = screen.mockupPath ? {} : { prompt: screen.prompt, generator: screen.generator };
+    const planned = screen.mockupPath ? {} : { prompt: screen.prompt, generator: screen.generator, pen: screen.pen };
     screen = replaceMockup(screen, { mockupPath, ...planned });
   }
   const codeTarget = patch.codeTarget && {
@@ -88,6 +90,7 @@ export function updateScreen(design: Design, screenId: string, patch: ScreenPatc
     title: patch.title ?? screen.title,
     prompt: orNothing(patch.prompt, screen.prompt),
     generator: orNothing(patch.generator, screen.generator),
+    pen: orNothing(patch.pen, screen.pen),
     codeTarget: orNothing(codeTarget, screen.codeTarget),
   });
 }

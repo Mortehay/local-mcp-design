@@ -25,12 +25,12 @@ A screen remembers which frame of a `.pen` file it comes from. Claude exports th
 
 ## Acceptance Criteria
 
-- [ ] The path is relative to the `.dsgn` file and must stay inside the project; a missing file is refused.
-- [ ] A frame id that is not in the file is refused, with a clear message.
-- [ ] A new export follows the normal mockup replacement: the earlier picture, its frame and its notes stay.
-- [ ] The viewer shows the file and frame.
-- [ ] A screen of `forge-and-fender.pen` in the game becomes a mockup with correctly spelled labels.
-- [ ] Existing `.dsgn` files still open.
+- [x] The path is relative to the `.dsgn` file and must stay inside the project; a missing file is refused.
+- [x] A frame id that is not in the file is refused, with a clear message.
+- [x] A new export follows the normal mockup replacement: the earlier picture, its frame and its notes stay.
+- [x] The viewer shows the file and frame.
+- [x] A screen of `forge-and-fender.pen` in the game becomes a mockup with correctly spelled labels.
+- [x] Existing `.dsgn` files still open.
 
 ## Test Seam
 
@@ -43,7 +43,7 @@ Core functions, the built image over stdio, and a small `.pen` file made for the
 
 ## Implementation Notes
 
-- First check that Pencil's MCP server can export a frame to a file in the project. This has not been tested. If it can't, stop and report.
+- Pencil's MCP server exports a frame with the Export operation of `execute` while VS Code or the app is open. Tried with two frames of the game's file: 0.6 s, exact labels. The command line, `@pen.dev/cli`, needs its own login; its export has not been tried.
 - The game's file is JSON, version 2.28, about 3.5 MB: pages with frames that have an `id` and a `name`. Read only what is needed to find a frame.
 
 ## Review Focus

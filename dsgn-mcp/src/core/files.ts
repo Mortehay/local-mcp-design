@@ -4,7 +4,8 @@ import path from "node:path";
 import { imageSizeFromFile } from "image-size/fromFile";
 import { DesignError, formatDesign, parseDesign } from "./design.js";
 import { withLock } from "./lock.js";
-import type { Design } from "./schema.js";
+import { noFrame, readPen } from "./pen.js";
+import type { Design, PenFrame } from "./schema.js";
 import { parseSettings, type Settings } from "./settings.js";
 
 const MAX_TRIES = 5;
@@ -43,6 +44,14 @@ export interface Mockup {
   path: string;
   exists: boolean;
   size?: { width: number; height: number };
+  problem?: string;
+}
+
+export interface FoundFrame {
+  /** The .pen file, relative to the project. */
+  path: string;
+  frame: string;
+  name?: string;
   problem?: string;
 }
 
@@ -163,6 +172,29 @@ export class Project {
     const { path: shown, size, problem } = await this.mockup(file, mockupPath);
     if (!size) throw new DesignError(`Can't use the mockup ${shown}: ${problem}`);
     return size;
+  }
+
+  /** pen.file is relative to the .dsgn file, as it is stored. */
+  async penFrame(file: string, { file: penFile, frame }: PenFrame): Promise<FoundFrame> {
+    const shown = path.join(path.dirname(file), penFile);
+    try {
+      const target = await this.inside(shown);
+      if (path.extname(target).toLowerCase() !== ".pen") throw new DesignError(`${shown} leads to a file that is not a .pen file.`);
+      const index = await readPen(target, shown);
+      const found = index.get(frame);
+      if (!found) throw new DesignError(noFrame(index, frame, shown));
+      return { path: shown, frame, ...(found.name ? { name: found.name } : {}) };
+    } catch (e) {
+      const problem = codeOf(e) === "ENOENT" ? new DesignError(`There is no file ${shown}.`) : fileProblem("read", shown, e);
+      if (problem instanceof DesignError) return { path: shown, frame, problem: problem.message };
+      throw e;
+    }
+  }
+
+  /** Throws if the frame can't be found. */
+  async checkPenFrame(file: string, pen: PenFrame): Promise<void> {
+    const { problem } = await this.penFrame(file, pen);
+    if (problem) throw new DesignError(problem);
   }
 
   private async designPath(file: string): Promise<string> {

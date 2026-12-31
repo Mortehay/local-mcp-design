@@ -16,6 +16,14 @@ const FORGE_STEPS = (concept: string | null) => [
   "Never call asset_review because of a dsgn approval. Approving in Forge is for the owner only.",
 ];
 
+const PENCIL_STEPS = [
+  "If the screen is already drawn in a .pen file, export its frame instead of making an image. Never change or save the .pen file.",
+  "Find the frame's id. If you only know its name, send the name as pen.frame to create_screen or update_screen: the answer lists the matching ids and changes nothing.",
+  'With the connected MCP server pencil: open_document with the file:// uri of the .pen file, then execute with that uri and the input Export(["<frame id>"], "png", "<full path of the image folder>", { scale: 1 }). It writes <frame id>.png, over an earlier export, so export to an empty folder and move the image to a new filename. Close the document if you opened it.',
+  "Without it: pen --in design/app.pen --export design/assets/garage-2.png --export-node <frame id>, if the owner has installed that command and logged in. Never ask for the login or the key. Otherwise ask the owner to export the frame in Pencil.",
+  "Then call update_screen with mockupPath, pen and generator: pencil together.",
+];
+
 function imageSteps(flow: string): string[] {
   if (flow === "manual") return ["Don't call an image generator. Give the owner a full prompt and the size, and wait until they have saved the image in the project.", ...COMMON_IMAGE_STEPS];
   if (flow === "ask") return ["Ask the owner each time which connected generator to use, or whether they make the image by hand.", ...COMMON_IMAGE_STEPS];
@@ -40,6 +48,7 @@ export function workflow(settings: Settings) {
     youMayApprove: mayApprove(settings, "llm"),
     images: imageSteps(imageFlow),
     ...(mayUseForge ? { withForge: FORGE_STEPS(forgeConcept) } : {}),
+    withPencil: PENCIL_STEPS,
     approval: APPROVAL[approval],
     coding: [
       "Write code only for an approved screen. Set it to implemented when the code is written.",

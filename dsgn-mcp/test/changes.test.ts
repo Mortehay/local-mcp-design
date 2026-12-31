@@ -31,6 +31,17 @@ describe("replacing a mockup", () => {
     expect(patched(planned, { mockupPath: "a.png" })).toMatchObject({ mockupId: "mock-1", prompt: "Planned", generator: "forge", previousMockups: [] });
   });
 
+  it("keeps each image's Pencil frame with it", () => {
+    const [first, second] = [{ file: "./app.pen", frame: "a1" }, { file: "./app.pen", frame: "b2" }];
+    const linked = withScreen({ pen: first });
+    expect(patched(linked, { mockupPath: "b.png", pen: second })).toMatchObject({ pen: second, previousMockups: [{ id: "mock-1", pen: first }] });
+    expect(patched(linked, { mockupPath: "b.png" })).not.toHaveProperty("pen");
+    expect(patched(linked, { pen: null })).not.toHaveProperty("pen");
+    expect(patched(linked, { title: "New title" })).toMatchObject({ pen: first });
+    const planned = addScreen(newDesign("App", { width: 1, height: 1 }), { id: "garage", title: "Garage", pen: first });
+    expect(patched(planned, { mockupPath: "a.png" })).toMatchObject({ pen: first, previousMockups: [] });
+  });
+
   it("counts on from the highest mockup id", () => {
     const screen = patched(withScreen({ mockupId: "mock-7", previousMockups: [{ id: "mock-old", mockupPath: "x.png" }] }), { mockupPath: "b.png" });
     expect(screen.mockupId).toBe("mock-8");

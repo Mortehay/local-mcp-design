@@ -1,4 +1,5 @@
 import type { ScreenPatch } from "@dsgn/core/changes";
+import type { FoundFrame } from "@dsgn/core/files";
 import type { Annotation, Box, Design, NoteKind, Screen, Status, Viewport } from "@dsgn/core/schema";
 
 /** An image the webview can load, or why there is none. */
@@ -9,6 +10,8 @@ export interface ScreenView extends Screen {
   image: Image | null;
   /** By mockup id. */
   earlierImages: Record<string, Image>;
+  /** The Pencil frames of the images, by mockup id, and under "" when there is no image yet. */
+  penFrames: Record<string, FoundFrame>;
 }
 
 /** Whether the owner may approve screens, and why not. */

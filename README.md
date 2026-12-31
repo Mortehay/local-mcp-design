@@ -85,6 +85,10 @@ The [server guide](dsgn-mcp/README.md) explains all settings, such as who may ap
 
 The [full steps](dsgn-mcp/README.md#connect-forge-to-make-images) cover the token, image sizes, styles and what to do when it doesn't connect.
 
+## Use Pencil drawings
+
+Screens that are already drawn in a `.pen` file can become mockups too. Claude exports the frame through Pencil, and the screen remembers which frame it came from. See the [steps](dsgn-mcp/README.md#use-screens-drawn-in-pencil).
+
 ## Commands
 
 Run `make` to list them all.
@@ -101,7 +105,7 @@ Run `make` to list them all.
 
 This is an early version, 0.1.0, and the file format may still change. It has been tested on Linux only.
 
-Planned: linking screens to frames in Pencil's `.pen` files. The specification and tickets are in [.ai/](.ai/).
+The specification and tickets are in [.ai/](.ai/).
 
 ## License
 

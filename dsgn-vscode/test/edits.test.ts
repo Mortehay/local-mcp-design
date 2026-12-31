@@ -172,7 +172,7 @@ it("doesn't approve an image the owner hasn't seen", async () => {
 
 it("writes an instruction with everything Claude needs to start", () => {
   const open = { ...existing, id: "ann-2", kind: "mockup" as const, note: "Coin icon\non one line" };
-  const [screen] = parseDesign(design({ mockupId: "mock-2", previousMockups: [{ id: "mock-1", mockupPath: "a.png" }], mockupPath: "./b.png", codeTarget: { component: "Garage.tsx" } }, [
+  const [screen] = parseDesign(design({ mockupId: "mock-2", previousMockups: [{ id: "mock-1", mockupPath: "a.png" }], mockupPath: "./b.png", pen: { file: "../ui/app.pen", frame: "Ab1" }, codeTarget: { component: "Garage.tsx" } }, [
     { ...existing, mockupId: "mock-2", note: "Glow" }, open, { ...existing, id: "ann-3", note: "Done", resolved: true },
   ])).screens;
   expect(instructionFor("design/app.dsgn", screen!)).toBe(`Work on the screen "Garage" (id garage) in design/app.dsgn with the dsgn tools.
@@ -180,6 +180,7 @@ First call get_workflow and follow it, then call get_screen for the latest state
 
 Status: draft. It must be approved before you write its code.
 Mockup: design/b.png
+Drawn in Pencil: ui/app.pen, frame Ab1
 Component: Garage.tsx
 
 Open code notes, to change in the code:

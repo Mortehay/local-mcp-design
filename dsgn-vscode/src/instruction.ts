@@ -9,7 +9,8 @@ const STATUS = {
 
 /** A task the owner can paste into Claude. file is relative to the project. */
 export function instructionFor(file: string, screen: Screen): string {
-  const { id, title, status, mockupId, mockupPath, codeTarget, annotations } = screen;
+  const { id, title, status, mockupId, mockupPath, pen, codeTarget, annotations } = screen;
+  const inProject = (relative: string) => path.posix.join(path.posix.dirname(file), relative);
   const line = ({ id, box: { x, y, w, h }, note, mockupId: drawnOn }: Annotation) => {
     const where = drawnOn === mockupId ? "" : drawnOn ? `, drawn on the earlier image ${drawnOn}` : ", from before the first image";
     return `- ${id} (x ${x}, y ${y}, ${w} x ${h}${where}): ${note.replaceAll("\n", "\n  ")}`;
@@ -23,7 +24,8 @@ export function instructionFor(file: string, screen: Screen): string {
     "First call get_workflow and follow it, then call get_screen for the latest state.",
     "",
     `Status: ${STATUS[status]}`,
-    `Mockup: ${mockupPath ? path.posix.join(path.posix.dirname(file), mockupPath) : "none yet"}`,
+    `Mockup: ${mockupPath ? inProject(mockupPath) : "none yet"}`,
+    ...(pen ? [`Drawn in Pencil: ${inProject(pen.file)}, frame ${pen.frame}`] : []),
     ...(codeTarget?.component ? [`Component: ${codeTarget.component}`] : []),
     ...(codeTarget?.layoutNotes ? [`Layout notes: ${codeTarget.layoutNotes}`] : []),
     ...notes("code", "Open code notes, to change in the code:"),
