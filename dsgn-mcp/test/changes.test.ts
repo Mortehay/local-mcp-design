@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addAnnotation, addScreen, changeAnnotation, deleteAnnotation, type ScreenPatch, updateScreen } from "../src/core/changes.js";
+import { addAnnotation, addScreen, changeAnnotation, deleteAnnotation, erasedFields, type ScreenPatch, updateScreen } from "../src/core/changes.js";
 import { newDesign, parseDesign, formatDesign } from "../src/core/design.js";
 import type { Design, Screen } from "../src/core/schema.js";
 
@@ -65,6 +65,14 @@ describe("changing other fields", () => {
     expect(screen).not.toHaveProperty("prompt");
     expect(screen).not.toHaveProperty("codeTarget");
     expect(patched(start, { codeTarget: { component: null } }).codeTarget).toEqual({ layoutNotes: "Grid" });
+  });
+
+  it("names what was erased, but not what moved to the history", () => {
+    const screen = start.screens[0]!;
+    const erased = (patch: ScreenPatch) => erasedFields(screen, patched(start, patch));
+    expect(erased({ prompt: null, codeTarget: { component: null } })).toEqual({ prompt: "First", codeTarget: { component: "Garage.tsx" } });
+    expect(erased({ mockupPath: "./b.png", prompt: null, generator: null })).toBeUndefined();
+    expect(erased({ title: "New", prompt: "Second" })).toBeUndefined();
   });
 
   it("doesn't touch the design it was given", () => {

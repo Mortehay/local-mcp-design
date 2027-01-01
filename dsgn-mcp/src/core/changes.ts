@@ -95,6 +95,19 @@ export function updateScreen(design: Design, screenId: string, patch: ScreenPatc
   });
 }
 
+/** The fields a change emptied, with their old values. What moved to previousMockups isn't lost, so it isn't named. */
+export function erasedFields(before: Screen, after: Screen): Partial<Screen> | undefined {
+  const lost = <T extends object>(old: T, now: Partial<T>, keys: (keyof T)[]) =>
+    Object.fromEntries(keys.filter((k) => old[k] !== undefined && now[k] === undefined).map((k) => [k, old[k]])) as Partial<T>;
+  const inHistory = before.mockupId !== undefined && before.mockupId !== after.mockupId;
+  const codeTarget = lost(before.codeTarget ?? {}, after.codeTarget ?? {}, ["component", "layoutNotes"]);
+  const erased = {
+    ...(inHistory ? {} : lost(before, after, ["prompt", "generator", "pen"])),
+    ...(Object.keys(codeTarget).length ? { codeTarget } : {}),
+  };
+  return Object.keys(erased).length ? erased : undefined;
+}
+
 export function deleteScreen(design: Design, screenId: string): Design {
   const { id } = findScreen(design, screenId);
   return { ...design, screens: design.screens.filter((s) => s.id !== id) };

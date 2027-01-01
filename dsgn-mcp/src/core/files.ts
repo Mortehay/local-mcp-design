@@ -147,8 +147,11 @@ export class Project {
   }
 
   /** mockupPath is relative to the .dsgn file, as it is stored. */
-  async mockup(file: string, mockupPath: string): Promise<Mockup> {
-    const shown = path.join(path.dirname(file), mockupPath);
+  mockup(file: string, mockupPath: string): Promise<Mockup> {
+    return this.image(path.join(path.dirname(file), mockupPath));
+  }
+
+  private async image(shown: string): Promise<Mockup> {
     let target: string;
     try {
       target = await this.inside(shown);
@@ -170,8 +173,14 @@ export class Project {
   /** The size of an image that must be usable. */
   async mockupSize(file: string, mockupPath: string): Promise<{ width: number; height: number }> {
     const { path: shown, size, problem } = await this.mockup(file, mockupPath);
-    if (!size) throw new DesignError(`Can't use the mockup ${shown}: ${problem}`);
+    if (!size) throw new DesignError(`Can't use the mockup ${shown}: ${problem}${await this.suggestPath(file, mockupPath)}`);
     return size;
+  }
+
+  /** For a path that was given from the project's folder instead of the .dsgn file's. */
+  private async suggestPath(file: string, mockupPath: string): Promise<string> {
+    const { path: found, size } = await this.image(path.normalize(mockupPath));
+    return size ? ` mockupPath is relative to the .dsgn file. Use "${path.relative(path.dirname(file), found)}".` : "";
   }
 
   /** pen.file is relative to the .dsgn file, as it is stored. */

@@ -195,7 +195,7 @@ Paths are relative to the project. Only `.dsgn` files inside it can be opened.
 | `list_screens` | Id, title, status, mockup and open notes of every screen |
 | `get_screen` | One screen with all its notes, and its image's path and size |
 | `create_screen` | Adds a draft screen |
-| `update_screen` | Changes title, prompt, generator, image, Pencil frame or code target |
+| `update_screen` | Changes title, prompt, generator, image, Pencil frame or code target, and says which fields it erased |
 | `add_annotation` | Adds a note with a box to the current image |
 | `resolve_annotation` | Resolves or reopens a note |
 | `set_status` | Sets draft, approved or implemented, in that order |
@@ -208,7 +208,7 @@ When a screen gets a new image, the earlier one is kept with its prompt and note
 See [example/example.dsgn](example/example.dsgn). Rules worth knowing:
 
 - Unknown fields are refused, so typing mistakes don't go unnoticed.
-- `mockupPath` is relative to the `.dsgn` file.
+- `mockupPath` is relative to the `.dsgn` file. If you give it from the project's folder by mistake, the error says which path to use.
 - `pen` is optional: the `.pen` file, relative to the `.dsgn` file, and the id of the frame that the image was exported from.
 - Note boxes are in the image's own pixels, or in viewport pixels when there is no image.
 - While a file is being changed, a hidden `.name.dsgn.lock` file sits next to it. One left behind by a crash is cleaned up at the next change.

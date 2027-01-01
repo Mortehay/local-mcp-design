@@ -204,3 +204,34 @@ it("links a screen to the Pencil frame its image was exported from", async () =>
   expect(screen).toMatchObject({ mockupId: "mock-2", status: "draft", pen: pen("Ab1") });
   expect(penFrame).toEqual({ path: "design/app.pen", frame: "Ab1", name: "Garage" });
 });
+
+it("suggests the path when an image is given from the project's folder", async () => {
+  await secondImage();
+  const before = await onDisk();
+  const suggestion = { isError: true, text: expect.stringContaining('mockupPath is relative to the .dsgn file. Use "assets/garage-main-2.webp".') };
+  expect(await call("update_screen", { ...example, patch: { mockupPath: "design/assets/garage-main-2.webp" } })).toMatchObject(suggestion);
+  expect(await call("create_screen", { file: example.file, screen: { id: "shop", title: "Shop", mockupPath: "design/assets/garage-main-2.webp" } })).toMatchObject(suggestion);
+  const unknown = await call("update_screen", { ...example, patch: { mockupPath: "design/assets/none.webp" } });
+  expect(unknown.isError).toBe(true);
+  expect(unknown.text).not.toMatch(/Use "/);
+  expect(await onDisk()).toEqual(before);
+
+  await call("create_design", { file: "ui/deep/shop.dsgn", name: "Shop", viewport: { width: 1280, height: 720 } });
+  const mockupPath = "../../design/assets/garage-main-2.webp";
+  const shop = { file: "ui/deep/shop.dsgn", screen: { id: "shop", title: "Shop", mockupPath: "design/assets/garage-main-2.webp" } };
+  expect((await call("create_screen", shop)).text).toContain(`Use "${mockupPath}".`);
+  expect((await call("create_screen", { ...shop, screen: { ...shop.screen, mockupPath } })).isError).toBe(false);
+});
+
+it("says which fields a change erased, with their old values", async () => {
+  await secondImage();
+  await call("update_screen", { ...example, patch: { codeTarget: { component: "src/Garage.tsx", layoutNotes: "Grid" } } });
+  const answer = (await call("update_screen", { ...example, patch: { mockupPath: "assets/garage-main-2.webp", prompt: null, codeTarget: null } })).data();
+  expect(answer.erased).toEqual({ codeTarget: { component: "src/Garage.tsx", layoutNotes: "Grid" } });
+  expect(answer.warning).toMatch(/null/);
+  await call("update_screen", { ...example, patch: { codeTarget: answer.erased.codeTarget } });
+  expect((await onDisk()).screens[0].codeTarget).toEqual(answer.erased.codeTarget);
+  const harmless = (await call("update_screen", { ...example, patch: { title: "Garage", prompt: null } })).data();
+  expect(harmless).not.toHaveProperty("erased");
+  expect(harmless).not.toHaveProperty("warning");
+});

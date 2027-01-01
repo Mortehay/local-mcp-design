@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { addAnnotation, addScreen, deleteScreen, NewAnnotation, newMockupPath, NewScreen, resolveAnnotation, ScreenPatch, setStatus, updateScreen } from "./core/changes.js";
+import { addAnnotation, addScreen, deleteScreen, erasedFields, NewAnnotation, newMockupPath, NewScreen, resolveAnnotation, ScreenPatch, setStatus, updateScreen } from "./core/changes.js";
 import { DesignError, findScreen, newDesign, summarize } from "./core/design.js";
 import type { Project } from "./core/files.js";
 import { Status, Viewport } from "./core/schema.js";
@@ -111,17 +111,23 @@ export function createServer(project: Project): McpServer {
     description:
       "Change a screen's title, prompt, generator, mockupPath, pen or codeTarget. Fields left out stay as they are; null clears prompt, generator, pen or codeTarget. " +
       "For a new image, save it under a new filename and send mockupPath together with the prompt and generator that made it, or the Pencil frame (pen) it was exported from: " +
-      "the earlier image is kept in previousMockups, open notes stay open, and the screen becomes a draft.",
+      "the earlier image is kept in previousMockups, open notes stay open, and the screen becomes a draft. " +
+      "If the answer has erased, those fields were emptied; it gives their old values.",
     inputSchema: z.strictObject({ file, screenId, patch: ScreenPatch }),
     annotations: { destructiveHint: false, openWorldHint: false },
   }, ({ file, screenId, patch }) => run("update_screen", async () => {
-    const { design } = await project.change(file, async (design) => {
-      const mockupPath = newMockupPath(findScreen(design, screenId), patch);
+    const { design, erased } = await project.change(file, async (design) => {
+      const before = findScreen(design, screenId);
+      const mockupPath = newMockupPath(before, patch);
       if (mockupPath) await project.mockupSize(file, mockupPath);
       if (patch.pen) await project.checkPenFrame(file, patch.pen);
-      return { design: updateScreen(design, screenId, patch) };
+      const changed = updateScreen(design, screenId, patch);
+      return { design: changed, erased: erasedFields(before, findScreen(changed, screenId)) };
     });
-    return { screen: findScreen(design, screenId) };
+    return {
+      ...(erased ? { warning: "The fields in erased were emptied, because the patch set them to null. If that was a mistake, send their old values again.", erased } : {}),
+      screen: findScreen(design, screenId),
+    };
   }));
 
   server.registerTool("add_annotation", {

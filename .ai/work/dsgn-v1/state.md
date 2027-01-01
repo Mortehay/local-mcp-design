@@ -1,6 +1,6 @@
 # dsgn v1: design files, MCP server and VS Code viewer
 stage: build
-updated: 2026-12-31
+updated: 2027-01-01
 ticket: 07, in progress
 decided:
 - Scope is the user's master prompt (dsgn-mcp, dsgn-vscode, root Makefile), changed by the lines below
@@ -22,6 +22,7 @@ decided:
 - Notes are drawn with an Add note button; plain dragging moves the image
 - .pen files are linked, not drawn: a screen stores the file and frame id, and Claude exports through Pencil's MCP server, or `pen` (@pen.dev/cli) without it; a board with all screens is ticket 09
 open:
+- Local model instead of Claude: Qwen3.5-9B does the tool work but writes thin image prompts; Qwen3.6-35B-A3B and Qwen3.8-27B still to be tested while Forge is idle
 - Owner still has to approve dsgn once through a project's own .mcp.json; tested so far by passing the same config to Claude Code directly
-done: tickets 01 to 05 06, 08 and 09 committed; nothing reviewed by anyone else; grilling; Forge examined and tried with 4 garage images: layout good, spelling unreliable at both sizes; spec in .ai/specs/dsgn-v1/spec.md; nine tickets in .ai/tickets/; project-context, domain, tech-stack and DESIGN filled in
+done: tickets 01 to 06, 08 and 09 committed; after the local model trial, a wrong image folder gets the right path suggested and update_screen names erased fields; nothing reviewed by anyone else; grilling; Forge examined and tried with 4 garage images: layout good, spelling unreliable at both sizes; spec in .ai/specs/dsgn-v1/spec.md; nine tickets in .ai/tickets/; project-context, domain, tech-stack and DESIGN filled in
 next: ticket 07, the garage trial in auto-orbit-service-game (.mcp.json, .env, .ai/design/garage.dsgn are in place). It can start with a frame of forge-and-fender.pen, without Forge; the Forge part needs FORGE_URL and FORGE_TOKEN from the owner
